@@ -2,7 +2,7 @@
 
 Inspector de dependencias para Windows x64. Averigua qué documentos apuntan a un archivo o carpeta y estima qué pasaría si lo borrases o movieses. El análisis y la simulación son de solo lectura. **Que no se detecten enlaces no garantiza que sea seguro borrar.**
 
-[Versión pública anterior para Windows x64](https://github.com/hu250112725-cloud/CanIDelete/releases/latest) · [Pruebas en Windows](https://github.com/hu250112725-cloud/CanIDelete/actions/workflows/windows.yml) · [Licencia MIT](LICENSE)
+[Versión pública anterior para Windows x64](https://github.com/hu250112725-cloud/CanIDelete/releases/latest) · [Pruebas en Windows](https://github.com/hu250112725-cloud/CanIDelete/actions/workflows/windows.yml) · [Licencia Apache 2.0](LICENSE) · [Créditos (NOTICE)](NOTICE)
 
 [Catálogo de 189 extensiones](docs/formatos.md) · [Cambios de esta compilación](CHANGELOG.md)
 
@@ -96,4 +96,4 @@ El script de empaquetado usa WiX 5.0.2 local y genera el MSI y el ZIP en dist. L
 - MainWindow.xaml, MainWindow.xaml.cs, Views.cs y Graph.cs implementan la interfaz WPF.
 - Packaging/CanIDelete.wxs declara los componentes del instalador y sus entradas de Explorador por usuario.
 
-Licencia MIT. Consulta LICENSE.
+Licencia Apache 2.0. Consulta [LICENSE](LICENSE) y [NOTICE](NOTICE).
