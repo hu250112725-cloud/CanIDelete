@@ -1,0 +1,121 @@
+<Window x:Class="CanIDelete.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="CanIDelete" Width="1160" Height="766" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen" Background="{DynamicResource CanvasBg}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI" FontSize="14" AllowDrop="True" Drop="Dropped" UseLayoutRounding="True">
+<Window.Resources>
+<Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/></Style>
+<Style TargetType="Button">
+ <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Tile}"/><Setter Property="Padding" Value="14,9"/><Setter Property="FontWeight" Value="SemiBold"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+ <Border x:Name="Surface" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5"><Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
+ <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+ <ControlTemplate.Triggers>
+ <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Opacity" Value=".77"/></Trigger>
+ <Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="RenderTransform"><Setter.Value><ScaleTransform ScaleX=".97" ScaleY=".97"/></Setter.Value></Setter></Trigger>
+ <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".48"/></Trigger>
+ </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+<Style x:Key="label" TargetType="TextBlock"><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+<Style x:Key="card" TargetType="Border"><Setter Property="Background" Value="{DynamicResource Paper}"/><Setter Property="CornerRadius" Value="15"/><Setter Property="Padding" Value="22"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/><Setter Property="BorderThickness" Value="1"/></Style>
+<Style x:Key="glyph" TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="Margin" Value="0,0,8,0"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="FontSize" Value="16"/></Style>
+<Style x:Key="primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="#5046DF"/><Setter Property="Foreground" Value="White"/></Style>
+<Style TargetType="ListBoxItem"><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="Focusable" Value="False"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><Border Background="Transparent" x:Name="bg" CornerRadius="6"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="{DynamicResource Tile}"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+</Window.Resources>
+<DockPanel>
+<Border DockPanel.Dock="Top" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="26,14"><DockPanel>
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+<Button x:Name="Demo" Click="Example" Background="Transparent"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource glyph}" Text="&#xE768;"/><TextBlock Text="Probar ejemplo"/></StackPanel></Button>
+<Button Name="Theme" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17" Content="&#xE708;" Click="ToggleTheme" Margin="10,0,0,0" ToolTip="Cambiar tema" AutomationProperties.Name="Cambiar tema"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal">
+<Border Background="#5046DF" CornerRadius="10" Padding="8"><Viewbox Width="23" Height="25"><Canvas Width="32" Height="36"><Path Fill="White" Data="M16,0 L31,6 L30,18 Q28,29 16,36 Q4,29 2,18 L1,6 Z"/><Path Stroke="#5046DF" StrokeThickness="3.5" Data="M8,16 L14,22 L24,11"/></Canvas></Viewbox></Border>
+<TextBlock Text="CanIDelete" VerticalAlignment="Center" FontSize="22" FontWeight="Bold" Margin="11,0,21,0"/>
+<Border BorderBrush="{DynamicResource Line}" BorderThickness="1,0,0,0" Padding="17,0,0,0" VerticalAlignment="Center"><TextBlock Text="Inspector de referencias" Foreground="{DynamicResource Muted}"/></Border>
+</StackPanel></DockPanel></Border>
+<DockPanel DockPanel.Dock="Bottom" Margin="30,0,30,16">
+<TextBlock DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="12" Text="CanIDelete  0.3.0"/>
+<StackPanel Orientation="Horizontal"><Ellipse Width="8" Height="8" Fill="#18B486"/><TextBlock Text="Análisis local   ·   Solo lectura" FontSize="12" FontWeight="SemiBold" Margin="9,0,0,0" Foreground="{DynamicResource Muted}"/></StackPanel>
+</DockPanel>
+<Grid Margin="24,22,24,16"><Grid.ColumnDefinitions><ColumnDefinition Width="318"/><ColumnDefinition Width="18"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Style="{StaticResource card}"><DockPanel>
+<Button DockPanel.Dock="Bottom" Name="Scan" Content="Analizar referencias" Click="Start" Style="{StaticResource primary}" Padding="15,14" FontSize="15" IsEnabled="False"/>
+<ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,0,14"><StackPanel Name="Inputs">
+<TextBlock Text="Qué quieres revisar" FontSize="20" FontWeight="SemiBold"/>
+<Border Background="{DynamicResource Soft}" CornerRadius="10" Margin="0,12,0,10" Padding="12,13">
+<StackPanel>
+<TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8B7;" HorizontalAlignment="Center" Foreground="{DynamicResource Accent}" FontSize="29" Name="TargetIcon"/>
+<TextBlock Name="Target" Text="Arrastra un archivo o carpeta" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" MaxHeight="39"/>
+<TextBlock Name="TargetHelp" Text="o elige una opción de abajo" TextAlignment="Center" Margin="0,5,0,0" FontSize="12" Foreground="{DynamicResource Muted}" TextWrapping="NoWrap" MaxHeight="19" TextTrimming="CharacterEllipsis"/>
+</StackPanel></Border>
+<UniformGrid Columns="2"><Button Click="PickFile" Margin="0,0,5,0"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource glyph}" Text="&#xE8A5;"/><TextBlock Text="Archivo"/></StackPanel></Button>
+<Button Click="PickFolder" Margin="5,0,0,0"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource glyph}" Text="&#xE8B7;"/><TextBlock Text="Carpeta"/></StackPanel></Button></UniformGrid>
+<Separator Margin="0,12" Background="{DynamicResource Line}"/>
+<TextBlock Text="Dónde buscar" FontWeight="SemiBold" FontSize="16"/>
+<TextBlock Name="Scope" Foreground="{DynamicResource Muted}" Margin="0,6,0,10" MaxHeight="58" TextTrimming="CharacterEllipsis" Text="Se usará la carpeta superior y todas sus subcarpetas."/>
+<Button Click="PickRoot" Content="Cambiar ubicación" Name="RootButton" IsEnabled="False"/>
+<Separator Margin="0,12" Background="{DynamicResource Line}"/>
+<TextBlock Text="COBERTURA" Style="{StaticResource label}"/>
+<TextBlock Text="Office, Markdown, HTML, CSS, SVG y accesos directos de Windows." FontSize="13" Margin="0,7,0,5" Foreground="{DynamicResource Muted}"/>
+<TextBlock Text="Detección parcial en Blender, Premiere y Photoshop." FontSize="13" Foreground="{DynamicResource Muted}"/>
+</StackPanel></ScrollViewer></DockPanel></Border>
+<Border Grid.Column="2" Style="{StaticResource card}"><DockPanel>
+<StackPanel DockPanel.Dock="Top">
+<DockPanel><Button DockPanel.Dock="Right" Name="ExportButton" Visibility="Collapsed" Click="Export"><StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource glyph}" Text="&#xE896;"/><TextBlock Text="Exportar"/></StackPanel></Button>
+<TextBlock Name="Headline" Text="Impacto del cambio" FontSize="22" VerticalAlignment="Center" FontWeight="SemiBold"/></DockPanel>
+<TextBlock Name="Summary" Margin="0,7,0,16" Foreground="{DynamicResource Muted}" Text="Selecciona un elemento para ver qué archivos lo utilizan."/>
+<ProgressBar Name="Busy" Visibility="Collapsed" IsIndeterminate="True" Height="3" Foreground="#5046DF"/>
+<WrapPanel Name="Actions" Visibility="Collapsed" Margin="0,0,0,10" ItemHeight="36">
+<Button x:Name="Tab0" Padding="11,7" FontSize="13" Margin="0,0,5,0" Tag="0" Content="Enlaces" Click="TabClick"/>
+<Button x:Name="Tab1" Padding="11,7" FontSize="13" Margin="0,0,5,0" Tag="1" Content="Rotos" Click="TabClick"/>
+<Button x:Name="Tab2" Padding="11,7" FontSize="13" Margin="0,0,5,0" Tag="2" Content="Grafo" Click="TabClick"/>
+<Button x:Name="Tab3" Padding="11,7" FontSize="13" Margin="0,0,5,0" Tag="3" Content="Simular" Click="TabClick"/>
+<Button x:Name="Tab4" Padding="11,7" FontSize="13" Margin="0,0,5,0" Tag="4" Content="Avisos" Click="TabClick"/>
+</WrapPanel>
+<DockPanel Name="FilterBox" Visibility="Collapsed" Margin="0,0,0,6" LastChildFill="True">
+<Button DockPanel.Dock="Right" Name="Omitted" Click="ShowOmitted" Margin="8,0,0,0" Padding="10,6" FontSize="12" Content="Ver cobertura"/>
+<Border Background="{DynamicResource Tile}" Padding="10,7" CornerRadius="7">
+<DockPanel><TextBlock Style="{StaticResource glyph}" Text="&#xE721;" Foreground="{DynamicResource Muted}"/>
+<Button DockPanel.Dock="Right" Click="ClearFilter" Padding="5,0" FontSize="12" ToolTip="Limpiar búsqueda" Content="✕" AutomationProperties.Name="Limpiar filtro"/>
+<Grid>
+<TextBlock Name="SearchHint" Foreground="{DynamicResource Muted}" IsHitTestVisible="False" Text="Filtrar por nombre, formato o ruta" FontSize="13" VerticalAlignment="Center"/>
+<TextBox Name="Search" TextChanged="SearchChanged" VerticalContentAlignment="Center" FontSize="13" Padding="0" BorderThickness="0" Background="Transparent" CaretBrush="{DynamicResource Ink}" Foreground="{DynamicResource Ink}" AutomationProperties.Name="Filtrar resultados"/>
+</Grid></DockPanel></Border>
+</DockPanel>
+<StackPanel Name="Simulator" Visibility="Collapsed"><WrapPanel>
+<Button Name="DeletePreview" Click="PreviewDelete" Content="Simular eliminación" Margin="0,0,9,0"/>
+<Button Name="MovePreview" Click="PreviewMove" Content="Simular traslado…"/></WrapPanel>
+<TextBlock Name="SimInfo" Margin="0,10" FontSize="13" Foreground="{DynamicResource Muted}"/></StackPanel>
+<DockPanel Name="GraphTools" Visibility="Collapsed" Margin="0,0,0,8">
+<Button DockPanel.Dock="Right" Padding="10,6" Content="Inicio" Click="ResetGraph"/>
+<Button DockPanel.Dock="Right" Content="+" Padding="12,6" Margin="5,0" Click="ZoomIn" ToolTip="Acercar"/>
+<Button DockPanel.Dock="Right" Content="−" Padding="12,6" Click="ZoomOut" ToolTip="Alejar"/>
+<TextBlock VerticalAlignment="Center" Name="GraphLabel" FontSize="13" Foreground="{DynamicResource Muted}"/></DockPanel>
+</StackPanel>
+<Border DockPanel.Dock="Bottom" Background="{DynamicResource Tile}" CornerRadius="9" Padding="14,12" Margin="0,12,0,0"><DockPanel><TextBlock Style="{StaticResource glyph}" Foreground="{DynamicResource Muted}" Text="&#xE946;"/><TextBlock FontSize="13" Foreground="{DynamicResource Muted}" Text="Solo se detectan enlaces directos compatibles. Un resultado vacío no garantiza que sea seguro borrar el elemento."/></DockPanel></Border>
+<Grid Name="ContentArea">
+<ListBox Name="Rows" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Ink}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" Visibility="Collapsed">
+<ListBox.ItemTemplate><DataTemplate>
+<Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="5,13"><DockPanel>
+<Border DockPanel.Dock="Left" CornerRadius="8" Background="{DynamicResource Soft}" Width="51" Height="41" VerticalAlignment="Top" Margin="0,0,13,0"><TextBlock Text="{Binding Kind}" Foreground="{DynamicResource Accent}" FontSize="11" TextAlignment="Center" VerticalAlignment="Center" FontWeight="Bold" TextTrimming="CharacterEllipsis" MaxHeight="30"/></Border>
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Top">
+<Button Click="FocusSource" ToolTip="Ver conexiones en el grafo" AutomationProperties.Name="Ver conexiones" Padding="9" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE8A7;"/>
+<Button Click="Copy" Margin="5,0,0,0" ToolTip="Copiar ruta de origen" AutomationProperties.Name="Copiar ruta" Padding="9" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Content="&#xE8C8;"/></StackPanel>
+<StackPanel>
+<TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold"/>
+<TextBlock Text="{Binding DisplayPath}" Margin="0,3" FontSize="12" Foreground="{DynamicResource Muted}" ToolTip="{Binding Source}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+<TextBlock Text="{Binding Detail}" TextWrapping="Wrap" ToolTip="{Binding Destination}" FontSize="13">
+<TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Style.Triggers><DataTrigger Binding="{Binding AtRisk}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Red}"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+</StackPanel></DockPanel></Border>
+</DataTemplate></ListBox.ItemTemplate></ListBox>
+<ScrollViewer Name="GraphScroll" Background="{DynamicResource Tile}" Visibility="Collapsed" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+<Canvas Name="Plot" VerticalAlignment="Center" HorizontalAlignment="Center"/></ScrollViewer>
+<ScrollViewer Name="Empty" VerticalScrollBarVisibility="Auto"><StackPanel VerticalAlignment="Center" MaxWidth="410">
+<Viewbox Width="260" Height="150" Margin="0,0,0,14"><Canvas Width="260" Height="150">
+<Ellipse Width="146" Height="146" Canvas.Left="57" Canvas.Top="2" Fill="{DynamicResource Soft}"/>
+<Path Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="3,3" Data="M45,34 C90,34 60,75 128,75 M45,116 C90,116 60,75 128,75 M210,75 H148"/>
+<Border CornerRadius="11" Canvas.Left="7" Canvas.Top="13" BorderThickness="1" BorderBrush="{DynamicResource Line}" Width="44" Height="42" Background="{DynamicResource Paper}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="21" Text="&#xE8A5;"/></Border><Border CornerRadius="11" Canvas.Left="7" Canvas.Top="95" BorderThickness="1" BorderBrush="{DynamicResource Line}" Width="44" Height="42" Background="{DynamicResource Paper}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="21" Text="&#xE91B;"/></Border><Border CornerRadius="11" Canvas.Left="209" Canvas.Top="54" BorderThickness="1" BorderBrush="{DynamicResource Line}" Width="44" Height="42" Background="{DynamicResource Paper}"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="21" Text="&#xE8A5;"/></Border>
+<Border CornerRadius="19" Canvas.Left="94" Canvas.Top="39" Width="72" Height="72" Background="#5046DF"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="35" Text="&#xE8B7;"/></Border>
+</Canvas></Viewbox>
+<TextBlock Name="Hint" Text="Antes de borrar o mover" FontSize="22" TextAlignment="Center" FontWeight="SemiBold"/>
+<TextBlock Name="Help" Margin="0,10,0,0" Text="Explora las dependencias, encuentra enlaces rotos y simula cambios sin tocar tus archivos." TextAlignment="Center" Foreground="{DynamicResource Muted}"/>
+</StackPanel></ScrollViewer></Grid></DockPanel></Border>
+</Grid></DockPanel></Window>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>shield.ico</ApplicationIcon>
+    <Version>0.3.0</Version>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <DebugType>embedded</DebugType>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <PathMap>$(MSBuildProjectDirectory)=/_</PathMap>
+    <RepositoryUrl>https://github.com/hu250112725-cloud/CanIDelete</RepositoryUrl>
+  </PropertyGroup>
+  <ItemGroup><Compile Remove="Tests/**/*.cs" /><PackageReference Include="ZstdSharp.Port" Version="0.8.8" /></ItemGroup>
+</Project>

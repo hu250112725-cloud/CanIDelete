@@ -1,0 +1,42 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="CanIDelete" Language="1034" Version="0.3.0" Manufacturer="CanIDelete" UpgradeCode="8220FCDC-3C81-4424-ADE0-AF08CED4FE09" Scope="perUser" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="Ya tienes una versión más reciente de CanIDelete."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>
+    <Icon Id="Shield.ico" SourceFile="shield.ico"/>
+    <Property Id="ARPPRODUCTICON" Value="Shield.ico"/>
+    <ui:WixUI Id="WixUI_Minimal"/>
+    <WixVariable Id="WixUILicenseRtf" Value="obj\License.rtf"/>
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="AppPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="CanIDelete">
+          <Component Id="Application" Guid="7AF1DBF1-58A8-4D4B-B605-B44BC610D803">
+            <File Id="CanIDeleteExe" Source="dist\win-x64\CanIDelete.exe">
+              <Shortcut Id="MenuShortcut" Name="CanIDelete" Directory="ProgramMenuFolder" WorkingDirectory="INSTALLFOLDER" Advertise="no" Icon="Shield.ico"/>
+            </File>
+            <File Source="dist\win-x64\NOTICE.txt"/>
+            <RegistryValue Root="HKCU" Key="Software\CanIDelete" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes"/>
+            <RemoveFolder Id="Cleanup" Directory="INSTALLFOLDER" On="uninstall"/>
+          </Component>
+          <Component Id="Explorer" Guid="B7ACF799-1984-4256-80B0-8892F025A396">
+            <?foreach Type in *;Directory ?>
+            <RegistryKey Root="HKCU" Key="Software\Classes\$(var.Type)\shell\CanIDelete">
+              <RegistryValue Type="string" Value="Analizar con CanIDelete"/>
+              <RegistryValue Name="Icon" Type="string" Value="&quot;[#CanIDeleteExe]&quot;,0"/>
+              <RegistryValue Name="MultiSelectModel" Type="string" Value="Single"/>
+              <RegistryKey Key="command">
+                <RegistryValue Type="string" Value="&quot;[#CanIDeleteExe]&quot; &quot;%1&quot;"/>
+              </RegistryKey>
+            </RegistryKey>
+            <?endforeach?>
+            <RegistryValue Root="HKCU" Key="Software\CanIDelete" Name="ShellIntegration" Type="integer" Value="1" KeyPath="yes"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder"/>
+    <Feature Id="Main" Title="CanIDelete">
+      <ComponentRef Id="Application"/>
+      <ComponentRef Id="Explorer"/>
+    </Feature>
+  </Package>
+</Wix>

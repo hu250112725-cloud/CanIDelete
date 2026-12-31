@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+*.zip
+inicio.png
+ejemplo.png
+.vs/
+*.user
+.wix/
+/grafo*.png
+simular.png

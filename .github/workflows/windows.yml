@@ -1,0 +1,29 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Descargar muestras de prueba y comprobar hashes
+        shell: pwsh
+        run: ./Tests/FetchSamples.ps1
+      - name: Probar lectores, simulación e interfaz
+        run: dotnet run -c Release --project Tests
+      - name: Verificar empaquetado para Windows x64
+        shell: pwsh
+        run: ./Packaging/Build.ps1
