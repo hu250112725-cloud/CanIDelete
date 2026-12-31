@@ -21,10 +21,17 @@ static class ReleaseChecks
         }
         var report = Scanner.Run(p("café.txt"), temp, default);
         check(report.Matches.Count == 1 && report.Warnings.Count == 1, "acceso directo relativo Unicode y enlace truncado");
-        check(report.OmittedFormats.Count == 2 && report.Unsupported == 2, "resumen de extensiones omitidas");
+        check(report.OmittedFormats.Count == 1 && report.Unsupported == 1 && report.Coverage[".txt"].Partial == 1, "resumen de extensiones omitidas");
         check(Scanner.Resolve(p("pagina.html"), "file://remoto/archivo.txt") == null && Scanner.Resolve(p("pagina.html"), "contenido.txt:meta") == null, "destinos remotos y flujos alternativos ignorados");
         File.WriteAllText(p("vector.svg"), """<svg xmlns="http://www.w3.org/2000/svg"><image href="café.txt"/><use href="#interno"/></svg>""");
         check(Scanner.Run(p("café.txt"), temp, default).Matches.Count == 2, "SVG con href local y fragmento interno");
+        File.WriteAllText(p("ejemplo.html"), """
+        <!-- <img src="old.jpg"> -->
+        <script src="main.js">open.href = app; const snippet = '<img src="x.png">';</script>
+        <a data-href="skip.txt" title="href=skip" HREF='café.txt?x=1'>href="ignore"</a>
+        <textarea><img src="omit.png"></textarea>
+        """);
+        check(Readers.Read(p("ejemplo.html")).SequenceEqual(new[] { "main.js", "café.txt?x=1" }), "HTML ignora scripts, comentarios y texto, conserva src y href");
         var sample = Path.GetFullPath("obj/AdobeSamples");
         if (!File.Exists(Path.Combine(sample, "placed.psb"))) return;
         string linked = Path.Combine(sample, "linked-layer.png");

@@ -13,27 +13,68 @@ namespace CanIDelete;
 public partial class MainWindow
 {
     static readonly string ThemeFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CanIDelete", "theme.txt");
-    bool dark;
+    internal bool dark;
 
     List<Impact>? simulation;
-    string? moveParent;
+    string? moveParent, renameTo;
+
+    void ApplyBackdropBrush()
+    {
+        var color = micaActive
+            ? (dark ? "#D40D0E12" : "#D8F3F4F6")
+            : (dark ? "#0D0E12" : "#F3F4F6");
+        Resources["SidebarBg"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
     void ApplyTheme()
     {
-        void Paint(string name, string light, string night) =>
-            Resources[name] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? night : light));
-        Paint("Paper", "#FFFFFF", "#1B2030");
-        Paint("CanvasBg", "#F2F4F9", "#111522");
-        Paint("Ink", "#1B2239", "#F2F4FF");
-        Paint("Muted", "#56637C", "#B1BBD1");
-        Paint("Accent", "#5142CB", "#BEB6FF");
-        Paint("Tile", "#F1F3F8", "#272E41");
-        Paint("Soft", "#EEEDFF", "#373158");
-        Paint("Line", "#E0E5EF", "#333C51");
-        Paint("Red", "#AC3943", "#FF9A9A");
+        void Paint(string name, string light, string night)
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? night : light));
+            brush.Freeze();
+            Resources[name] = brush;
+        }
+
+        // Precision Fluent Palette (Light / Dark)
+        Paint("WindowBase", "#F3F4F6", "#0D0E12");
+        Paint("CanvasBg", "#F3F4F6", "#0D0E12");
+        Paint("Paper", "#FFFFFF", "#13151B");
+        Paint("SurfaceElevated", "#FFFFFF", "#1A1D25");
+        Paint("Tile", "#F1F3F6", "#171A21");
+        Paint("Hover", "#EAEDF2", "#222631");
+        Paint("Soft", "#EDF1FF", "#202840");
+        Paint("SelectionBorder", "#C7D5FF", "#344470");
+        Paint("Ink", "#111318", "#F3F4F7");
+        Paint("Muted", "#5A606E", "#939AA8");
+        Paint("TextDisabled", "#969CA8", "#5B6270");
+        Paint("Line", "#E4E7EC", "#232732");
+        Paint("BorderStrong", "#CBD0DA", "#353B4B");
+        Paint("Dot", "#D5DAE2", "#272C38");
+
+        Paint("Accent", "#2F5CE0", "#6C93FF");
+        Paint("AccentSolid", "#2F5CE0", "#3B66E5");
+        Paint("SuccessFg", "#157F3D", "#4ADE80");
+        Paint("SuccessBg", "#E7F7ED", "#142B1F");
+        Paint("Caution", "#9A5B06", "#FBBF24");
+        Paint("AmberBg", "#FEF3DD", "#2F2412");
+        Paint("Red", "#C42B1C", "#F87171");
+        Paint("DangerBg", "#FDECEC", "#341A1E");
+        Paint("InfoBg", "#EDF1FF", "#1B2540");
+
+        Paint("HudBg", "#EEFFFFFF", "#EE1A1D25");
+        Paint("ScrollbarThumb", "#385A606E", "#38939AA8");
+        Paint("ScrollbarThumbHover", "#785A606E", "#78939AA8");
+        Paint("ModalScrim", "#520B0C0E", "#80050608");
+
+        ApplyBackdropBrush();
+        if (IsLoaded) NativeChrome.TryApply(this, dark, enableMica: micaActive);
+
         Theme.Content = dark ? "\uE706" : "\uE708";
         Theme.ToolTip = dark ? "Usar tema claro" : "Usar tema oscuro";
+        if (report != null && currentTab == 2) DrawGraph();
         Animate(ContentArea);
     }
+
     void ToggleTheme(object sender, RoutedEventArgs e)
     {
         dark = !dark;
@@ -47,17 +88,42 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { Theme.ToolTip = "Cambio temporal. No se pudo guardar el tema."; }
     }
+
     static void Animate(UIElement panel)
     {
         if (!SystemParameters.ClientAreaAnimation) return;
-        panel.BeginAnimation(OpacityProperty, new DoubleAnimation(.25, 1, TimeSpan.FromMilliseconds(185)) { FillBehavior = FillBehavior.Stop });
+        panel.BeginAnimation(OpacityProperty, new DoubleAnimation(0.45, 1, TimeSpan.FromMilliseconds(150)) { FillBehavior = FillBehavior.Stop });
         var shift = new TranslateTransform();
         panel.RenderTransform = shift;
-        shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(7, 0, TimeSpan.FromMilliseconds(215))
-        { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
+        shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(4, 0, TimeSpan.FromMilliseconds(165))
+        { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }, FillBehavior = FillBehavior.Stop });
     }
-    void TabClick(object s, RoutedEventArgs e) => Render(int.Parse((string)((Button)s).Tag));
-    void PreviewDelete(object s, RoutedEventArgs e) { moveParent = null; Render(3); }
+
+    void TabClick(object s, RoutedEventArgs e)
+    {
+        CloseRepair();
+        Render(int.Parse((string)((Button)s).Tag));
+    }
+    void PreviewDelete(object s, RoutedEventArgs e) { renameTo = moveParent = null; Render(3); }
+    void EnterRename(object sender, RoutedEventArgs e)
+    {
+        RenameBox.Visibility = Visibility.Visible;
+        RenameInput.Text = renameTo ?? Path.GetFileName(target);
+        RenameInput.Focus();
+        RenameInput.Select(0, report!.Folder ? RenameInput.Text.Length : Path.GetFileNameWithoutExtension(RenameInput.Text).Length);
+    }
+    void TestRename(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var changes = report!.SimulateRename(RenameInput.Text);
+            renameTo = RenameInput.Text;
+            moveParent = Path.GetDirectoryName(target);
+            simulation = changes;
+            Render(3);
+        }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "No se puede simular ese nombre"); }
+    }
     void PreviewMove(object s, RoutedEventArgs e)
     {
         var d = new OpenFolderDialog { Title = "Destino hipotético · no se moverá ningún archivo" };
@@ -65,6 +131,7 @@ public partial class MainWindow
         try
         {
             var changes = report!.Simulate(d.FolderName);
+            renameTo = null;
             moveParent = d.FolderName;
             simulation = changes;
             Render(3);
@@ -72,63 +139,119 @@ public partial class MainWindow
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "No se puede simular ese destino"); }
     }
     string ShortPath(string path) => Scanner.Inside(path, root) ? Path.GetRelativePath(root, path) : path;
-    System.Collections.Generic.List<Entry> visibleEntries = [];
+    List<Entry> visibleEntries = [];
     void ClearFilter(object sender, RoutedEventArgs args) => Search.Clear();
     void SearchChanged(object sender, TextChangedEventArgs args) => ApplyFilter();
     void ShowOmitted(object sender, RoutedEventArgs args)
     {
         if (report == null) return;
-        var formats = report.OmittedFormats.OrderByDescending(p => p.Value).Take(25)
-            .Select(p => $"{p.Key}    ·    {p.Value:N0}");
-        var message = $"{report.Parsed:N0} archivos leídos, incluidos {report.Partial:N0} con cobertura parcial.\n" +
-            $"{report.Warnings.Count:N0} avisos de lectura o de destino.\n\n" +
-            (report.Unsupported == 0 ? "No se omitieron archivos por formato." : $"{report.Unsupported:N0} archivos sin lector compatible\n\n" +
-              string.Join("\n", formats) + (report.OmittedFormats.Count > 25 ? "\n… consulta el informe para ver el resto." : "")) +
-            "\n\nLos archivos sin lector pueden ser destinos de enlaces. No se han leído sus referencias salientes.";
-        MessageBox.Show(this, message, "Cobertura del análisis");
+        CloseRepair();
+        Render(6);
     }
+    string originalHint = "", originalHelp = "";
     void ApplyFilter()
     {
         var q = Search.Text.Trim();
-        SearchHint.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SearchHint.Visibility = SearchKeycap.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var subset = q.Length == 0 ? visibleEntries : visibleEntries.Where(e => e.Source.Contains(q, StringComparison.OrdinalIgnoreCase)
              || e.Destination.Contains(q, StringComparison.OrdinalIgnoreCase) || e.Detail.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        CountLabel.Text = q.Length > 0 ? $"{subset.Count:N0} / {visibleEntries.Count:N0}" :
+            subset.Count == 1 ? "1 resultado" : $"{subset.Count:N0} resultados";
+        if (report == null) return;
         Rows.ItemsSource = subset;
+        ResultsGrid.Visibility = ViewDetail.Visibility = subset.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        Rows.SelectedIndex = subset.Count > 0 ? 0 : -1;
         Rows.Visibility = subset.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = subset.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (subset.Count > 0) Rows.ScrollIntoView(subset[0]);
         else if (q.Length > 0) { Hint.Text = "No hay coincidencias"; Help.Text = "Prueba con otro nombre o limpia el filtro."; }
+        else { Hint.Text = originalHint; Help.Text = originalHelp; }
     }
+    bool indirect;
+    void ToggleDepth(object s, RoutedEventArgs e)
+    {
+        if (currentTab == 7) { onlyUnlinked = !onlyUnlinked; Render(7); }
+        else { indirect = !indirect; Render(0); }
+    }
+    int currentTab;
+
+    void StyleSegButton(Button btn, bool active)
+    {
+        btn.SetResourceReference(BackgroundProperty, active ? "SurfaceElevated" : "Transparent");
+        if (!active) btn.Background = Brushes.Transparent;
+        btn.SetResourceReference(BorderBrushProperty, active ? "Line" : "Transparent");
+        if (!active) btn.BorderBrush = Brushes.Transparent;
+        btn.SetResourceReference(ForegroundProperty, active ? "Ink" : "Muted");
+        btn.FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium;
+    }
+
     void Render(int tab)
     {
         if (report == null) return;
 
-        foreach (Button b in Actions.Children)
+        RenameBox.Visibility = Visibility.Collapsed;
+        currentTab = tab;
+        reading?.Cancel();
+        if (tab != 0) indirect = false;
+        SwitchDepth.Visibility = tab == 0 && report.Indirect.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SwitchDepth.Content = indirect ? "Ver directos" : $"Ver indirectos  {report.Indirect.Count:N0}";
+        if (tab == 7)
+        {
+            SwitchDepth.Visibility = Visibility.Visible;
+            SwitchDepth.Content = onlyUnlinked ? "Mostrar todos" : $"Sin referencias  {report.Unlinked:N0}";
+        }
+        foreach (var b in Actions.Children.OfType<Button>())
         {
             bool active = (string)b.Tag == tab.ToString();
-            b.SetResourceReference(BackgroundProperty, active ? "Soft" : "Paper");
-            b.SetResourceReference(ForegroundProperty, active ? "Accent" : "Muted");
+            b.Background = Brushes.Transparent;
+            b.BorderBrush = Brushes.Transparent;
+            if (active)
+            {
+                b.SetResourceReference(BackgroundProperty, "Soft");
+                b.SetResourceReference(BorderBrushProperty, "Accent");
+            }
+            b.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+            b.SetResourceReference(ForegroundProperty, active ? "Ink" : "Muted");
         }
         Search.Clear();
-        FilterBox.Visibility = tab == 2 ? Visibility.Collapsed : Visibility.Visible;
-        GraphScroll.Visibility = GraphTools.Visibility = tab == 2 ? Visibility.Visible : Visibility.Collapsed;
+        FilterBox.Visibility = tab is 2 or 6 ? Visibility.Collapsed : Visibility.Visible;
+        GraphFrame.Visibility = GraphScroll.Visibility = GraphTools.Visibility = tab == 2 ? Visibility.Visible : Visibility.Collapsed;
         Simulator.Visibility = tab == 3 ? Visibility.Visible : Visibility.Collapsed;
-        Rows.Visibility = Empty.Visibility = Visibility.Collapsed;
-        Summary.Text = $"{report.Parsed:N0} analizados  ·  {report.Unsupported:N0} sin soporte  ·  {report.Partial:N0} con lectura parcial";
-        Headline.Text = tab switch
+        ViewDetail.Visibility = ResultsGrid.Visibility = Rows.Visibility = Empty.Visibility = Visibility.Collapsed;
+        Formats.Visibility = tab == 6 ? Visibility.Visible : Visibility.Collapsed;
+        ContextInfo.Text = tab switch
         {
-            1 => "Enlaces rotos en el análisis",
-            2 => "Mapa de dependencias",
-            3 => "Simulación de impacto",
-            4 => "Avisos de lectura",
-            _ => report.Matches.Count > 0 ? "Enlaces al elemento" : report.Parsed == 0 ? "Sin documentos analizados" : report.Warnings.Count > 0 ? "Análisis con avisos" : "Sin enlaces detectados"
+            0 when indirect => "Estos archivos usan un intermediario. No perderían su enlace directo al eliminar la selección.",
+            1 => "Destinos ausentes en toda la búsqueda, incluso si no afectan a tu selección.",
+            4 => "Archivos que no se pudieron leer o destinos cuyo estado no se pudo verificar.",
+            5 => report.Folder ? "Recursos externos utilizados desde la carpeta seleccionada." : "Recursos que necesita el archivo seleccionado.",
+            6 => "La lectura parcial reconoce ciertos enlaces. Un archivo sin lector puede recibir enlaces, pero no se examina su contenido.",
+            7 when onlyUnlinked => "Pueden ser puntos de entrada o recursos usados desde fuera. Revisa cada archivo antes de decidir.",
+            7 when report.IsAudit => "Selecciona un archivo para ver su mapa o analizarlo dentro del proyecto.",
+            7 => "Archivos de la carpeta, ordenados por número de documentos que los usan desde fuera.",
+            _ => ""
         };
+        ContextInfo.Visibility = ContextInfo.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         Animate(ContentArea);
+        if (tab == 6)
+        {
+            Formats.ItemsSource = report.Coverage.Values.OrderByDescending(f => f.Total).ThenBy(f => f.Extension).ToList();
+            if (Formats.Items.Count == 0) ContextInfo.Text = "No hay archivos locales disponibles para clasificar. Revisa los avisos.";
+            return;
+        }
         if (tab == 2) { DrawGraph(); return; }
         var list = tab switch
         {
-            1 => report.Broken.Select(e => e with { Detail = "Falta  ·  " + ShortPath(e.Destination), AtRisk = true }).ToList(),
-            4 => report.Warnings.Select(e => e.Destination.Length == 0 ? e : e with { Detail = e.Detail + " " + e.Destination }).ToList(),
+            0 when indirect => report.Indirect.Select(d => new Entry(d.Source, d.Via, $"{d.Depth} pasos  ·  A través de " + ShortPath(d.Via))
+                { BadgeText = $"{d.Depth} pasos", BadgeTone = "neutral" }).ToList(),
+            1 => report.Broken.Select(e => e with
+                { Detail = "Falta  ·  " + ShortPath(e.Destination), CanLocate = true, AtRisk = true, BadgeText = "Falta", BadgeTone = "danger" }).ToList(),
+            5 => report.Outgoing.Select(e => new Entry(e.Destination, e.Source, e.Detail + "  ·  Desde " + ShortPath(e.Source))
+                { AtRisk = e.AtRisk, BadgeText = e.AtRisk ? "Ausente" : "", BadgeTone = e.AtRisk ? "danger" : "" }).ToList(),
+            7 => onlyUnlinked ? report.Contents.Where(e => e.Uses == 0).ToList() : report.Contents,
+            4 => report.Warnings.Select(e => e.Destination.Length == 0
+                ? e with { BadgeText = "Aviso", BadgeTone = "warning" }
+                : e with { Detail = e.Detail + " " + e.Destination, BadgeText = "Aviso", BadgeTone = "warning" }).ToList(),
             _ => report.Matches.Select(e => e with { Detail = "→  " + e.Detail }).ToList()
         };
         if (tab == 3)
@@ -136,18 +259,47 @@ public partial class MainWindow
             if (moveParent == null) simulation = report.Simulate(null);
             var impacts = simulation!;
             bool moving = moveParent != null;
-            MovePreview.SetResourceReference(BackgroundProperty, moving ? "Soft" : "Tile");
-            DeletePreview.SetResourceReference(BackgroundProperty, moving ? "Tile" : "Soft");
-            SimInfo.Text = (moving ? "Destino hipotético · " + Path.Combine(moveParent!, Path.GetFileName(target)) + "\n" : "") +
-                $"{impacts.Count(i => i.AtRisk)} en riesgo  ·  {impacts.Count(i => !i.AtRisk)} conservados  ·  No se modificará nada.";
+            StyleSegButton(DeletePreview, !moving);
+            StyleSegButton(MovePreview, moving && renameTo == null);
+            StyleSegButton(RenamePreview, renameTo != null);
+            string targetLabel = moving
+                ? (moveParent == demoRoot ? "Proyecto de ejemplo\\" + (renameTo ?? Path.GetFileName(target)) : Compact(Path.Combine(moveParent!, renameTo ?? Path.GetFileName(target))))
+                : "";
+            SimInfo.Text = (moving ? "Destino · " + targetLabel + "  ·  " : "") +
+                $"{impacts.Count(i => i.AtRisk)} en riesgo  ·  {impacts.Count(i => !i.AtRisk)} conservados  ·  Sin cambios reales";
+            static string ShortSimBadge(string detail, bool atRisk, bool isMoving) =>
+                !atRisk ? "Conservado" : isMoving ? "Revisar ruta" : detail.Length > 18 ? "Se romperá" : detail;
             list = impacts.Select(i => new Entry(i.Source, moving ? i.After : i.Destination,
                 i.Detail + "  ·  " + ShortPath(moving ? i.After : i.Destination))
-            { AtRisk = i.AtRisk }).ToList();
+            {
+                AtRisk = i.AtRisk,
+                BadgeText = ShortSimBadge(i.Detail, i.AtRisk, moving),
+                BadgeTone = i.AtRisk ? (moving ? "warning" : "danger") : "success"
+            }).ToList();
         }
-        visibleEntries = list.Select(e => e with { DisplayPath = Path.GetDirectoryName(e.Source) == root ? "Carpeta de búsqueda" : ShortPath(e.Source) }).ToList();
+        visibleEntries = list.Select(e =>
+        {
+            string path = Path.GetDirectoryName(e.Source) ?? "";
+            string dir = path.Equals(root, StringComparison.OrdinalIgnoreCase) ? "Carpeta raíz" : ShortPath(path);
+            bool extra = tab != 0 || indirect || report.Folder;
+            string col = extra ? tab is 1 or 5 || indirect ? ShortPath(e.Destination) : e.Detail : dir;
+            string detail = e.HasBadge
+                ? tab == 3 ? ShortPath(e.Destination)
+                  : tab == 4 ? e.Detail
+                  : col
+                : col;
+            return e with { DisplayPath = dir, Column = col, ColumnDetail = detail, Subline = extra ? dir : "" };
+        }).ToList();
+        sortColumn = tab is 3 or 7 ? -1 : 0;
+        descending = false;
+        SortList();
         Hint.Text = tab switch { 1 => "No hay destinos ausentes detectados", 3 => "Sin enlaces afectados detectados", 4 => "No hubo avisos de lectura", _ => "Ninguna referencia encontrada" };
         Help.Text = tab switch { 1 => "Los enlaces externos y los destinos que no se pueden comprobar quedan fuera de esta lista.", 3 => "Los enlaces que ya están rotos se muestran por separado.", 4 => "El análisis solo cubre los formatos compatibles.", _ => "Prueba con una carpeta de búsqueda más amplia." };
-        if (tab == 0 && report.Parsed == 0) { Hint.Text = "No se pudieron comprobar referencias"; Help.Text = "Consulta la cobertura y los avisos o elige otra carpeta."; }
+        if (tab == 0 && report.Parsed == 0 && report.Matches.Count == 0) { Hint.Text = "No se pudieron comprobar referencias"; Help.Text = "Consulta la cobertura y los avisos o elige otra carpeta."; }
+        if (tab == 5) { Hint.Text = "No se detectaron enlaces salientes"; Help.Text = "Consulta si existe un lector para tu archivo en Formatos."; }
+        if (tab == 7) { Hint.Text = "Sin archivos locales en la carpeta"; Help.Text = "Las ubicaciones omitidas se detallan en Avisos."; }
+        if (tab == 7 && onlyUnlinked) { Hint.Text = "Sin archivos que coincidan"; Help.Text = "Pulsa Mostrar todos para volver al proyecto."; }
+        originalHint = Hint.Text; originalHelp = Help.Text;
         ApplyFilter();
     }
 }

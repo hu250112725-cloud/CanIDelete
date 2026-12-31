@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ApplicationIcon>shield.ico</ApplicationIcon>
-    <Version>0.3.0</Version>
+    <Version>0.6.0</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>false</SelfContained>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -14,5 +14,5 @@
     <PathMap>$(MSBuildProjectDirectory)=/_</PathMap>
     <RepositoryUrl>https://github.com/hu250112725-cloud/CanIDelete</RepositoryUrl>
   </PropertyGroup>
-  <ItemGroup><Compile Remove="Tests/**/*.cs" /><PackageReference Include="ZstdSharp.Port" Version="0.8.8" /></ItemGroup>
+  <ItemGroup><Compile Remove="Tests/**/*.cs" /><PackageReference Include="PdfPig" Version="0.1.16" /><PackageReference Include="ZstdSharp.Port" Version="0.8.8" /></ItemGroup>
 </Project>
