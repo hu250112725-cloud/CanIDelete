@@ -10,10 +10,8 @@ public sealed record ReferenceEvidence(int Number, string Left, string Link, str
     // Resolve the exact span again. Never display an arbitrary substring match or serialize the snippet.
     public static ReferenceEvidence? Find(Report report, string from, string to, CancellationToken token)
     {
-        string ext = Path.GetExtension(from).ToLowerInvariant();
-        if (ext is ".markdown" or ".mdown" or ".mdx" or ".rmd" or ".qmd") ext = ".md";
-        if (ext is ".scss" or ".sass" or ".less") ext = ".css";
-        if (Readers.IsTemplate(ext)) ext = ".html";
+        string originalExt = Path.GetExtension(from).ToLowerInvariant();
+        string ext = Readers.TextMode(originalExt);
         if (ext is not (".html" or ".htm" or ".md" or ".css")) return null;
         token.ThrowIfCancellationRequested();
         if (Scanner.Probe(from) != true) return null;
@@ -24,6 +22,7 @@ public sealed record ReferenceEvidence(int Number, string Left, string Link, str
         foreach (var span in Readers.TextLinks(ext, text))
         {
             token.ThrowIfCancellationRequested();
+            if (!Readers.StaticLink(originalExt,span.Decoded)) continue;
             if (!to.Equals(Scanner.Resolve(from,span.Decoded), StringComparison.OrdinalIgnoreCase)) continue;
             var left = text.AsSpan(0, span.Start);
             int line = left.Count('\n') + 1;

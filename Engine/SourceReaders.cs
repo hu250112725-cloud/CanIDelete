@@ -34,9 +34,9 @@ internal static class SourceReaders
         _ => null
     };
     public static bool Supports(string ext) => Syntax(ext) != null || ext is ".desktop" or ".webloc" or ".mmp";
-    public static IEnumerable<string> Read(string path)
+    public static IEnumerable<string> Read(string path, string? mode = null)
     {
-        string ext = Path.GetExtension(path).ToLowerInvariant();
+        string ext = mode ?? Path.GetExtension(path).ToLowerInvariant();
         using var file = File.OpenRead(path);
         if (file.Length > Limit) throw new InvalidDataException("Texto superior a 8 MiB.");
         if (ext is ".webloc" or ".mmp")

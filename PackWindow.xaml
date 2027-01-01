@@ -1,0 +1,40 @@
+<Window x:Class="CanIDelete.PackWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Crear ZIP · CanIDelete" WindowStartupLocation="CenterOwner"
+    Width="670" Height="580" MinHeight="470" MinWidth="535"
+    Background="{DynamicResource Paper}" Foreground="{DynamicResource Ink}" FontFamily="Segoe UI Variable, Segoe UI">
+    <DockPanel Margin="22">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Revisar el paquete"/>
+            <TextBlock Text="Incluye la selección y sus recursos locales detectados. Se mantienen las carpetas y los enlaces originales." TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{DynamicResource Muted}"/>
+            <TextBlock Name="Limits" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Caution}"/>
+            <DockPanel Margin="0,12,0,10">
+                <Button Name="Toggle" DockPanel.Dock="Right" Click="ToggleAll" Style="{DynamicResource quiet}" Padding="8,4"/>
+                <TextBlock Name="Total" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <TextBlock Name="Notice" TextWrapping="Wrap" Text="Verifica el contenido antes de compartirlo. El ZIP se crea en tu equipo y no lleva contraseña." Foreground="{DynamicResource Muted}" FontSize="12" MaxHeight="52" TextTrimming="CharacterEllipsis"/>
+            <ProgressBar Name="Busy" Height="3" Visibility="Collapsed" Margin="0,6,0,0" IsIndeterminate="True"/>
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,14,0,0">
+                <Button Name="CancelButton" Content="Cancelar" Click="Cancel" Style="{DynamicResource outline}" Margin="0,0,10,0"/>
+                <Button Name="SaveButton" Content="Guardar ZIP…" Click="Save" Style="{DynamicResource primary}"/>
+            </StackPanel>
+        </StackPanel>
+        <ListBox Name="Files" ScrollViewer.HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch"
+                 Background="{DynamicResource Tile}" Foreground="{DynamicResource Ink}" BorderThickness="1" BorderBrush="{DynamicResource Line}">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <DockPanel Margin="6,6">
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Width="84" TextAlignment="Right" VerticalAlignment="Center" FontSize="12"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Reason}" Foreground="{DynamicResource Muted}" Margin="10,0,0,0" FontSize="12" VerticalAlignment="Center"/>
+                        <CheckBox IsChecked="{Binding Include,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Click="UpdateCount" Style="{DynamicResource compactCheck}" ToolTip="{Binding Relative}">
+                            <TextBlock Text="{Binding Relative}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                        </CheckBox>
+                    </DockPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

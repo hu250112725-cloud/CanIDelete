@@ -69,6 +69,21 @@ static class RepairChecks
         check(File.ReadAllText(htmlFix.CopyPath) == "<a href='Recursos%20nuevos/Anexo.md?x=4&amp;y=5' data-href='Anexo.md'>Anexo.md</a>", "HTML conserva entidades y atributos ajenos");
         File.WriteAllText(html, "<base href='rel/'><img src='Anexo.md'>");
         MustFail(() => RepairPlan.Preview(html, missing, copy), "rechazo de base HTML");
+        foreach (var ext in new[] { ".markdown", ".mdown", ".mdx", ".qmd", ".rmd", ".scss", ".sass", ".less", ".vue", ".astro", ".svelte", ".xhtml" })
+        {
+            string entry = P("plantilla" + ext);
+            string template = ext switch
+            {
+                ".scss" or ".sass" or ".less" => "a{background:url('Anexo.md')}",
+                ".vue" or ".astro" or ".svelte" or ".xhtml" => "<a href='Anexo.md'>Anexo</a>",
+                _ => "[Anexo](Anexo.md)"
+            };
+            File.WriteAllText(entry,template);
+            var fixedLink = RepairPlan.Preview(entry,missing,copy);
+            fixedLink.SaveCopy();
+            check(File.ReadAllText(entry) == template && Readers.Read(fixedLink.CopyPath).Single() == "Recursos%20nuevos/Anexo.md",
+                "reconexión en copia sin alterar original " + ext);
+        }
         File.WriteAllText(src, content, Encoding.Unicode);
         MustFail(() => RepairPlan.Preview(src, missing, copy), "no convertir codificaciones implícitamente");
     }

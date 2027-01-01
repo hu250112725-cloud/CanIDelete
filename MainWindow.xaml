@@ -257,7 +257,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-            <Setter Property="Height" Value="34"/>
+            <Setter Property="Height" Value="31"/>
             <Setter Property="Margin" Value="0,1"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
@@ -395,20 +395,15 @@
             </Setter>
         </Style>
 
-        <!-- ListBoxItem (Precision Fluent Rows) -->
+        <!-- ListBoxItem (Calm Minimalist Rows — soft tint, zero harsh borders) -->
         <Style TargetType="ListBoxItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="bg" Background="Transparent" CornerRadius="6" Margin="0,1" Padding="4,1"
-                                BorderThickness="1" BorderBrush="Transparent">
-                            <Grid>
-                                <Border x:Name="selector" Width="3" CornerRadius="1.5" HorizontalAlignment="Left"
-                                        VerticalAlignment="Stretch" Margin="0,6"/>
-                                <ContentPresenter Margin="6,0,2,0"/>
-                            </Grid>
+                        <Border x:Name="bg" Background="Transparent" CornerRadius="7" Margin="0,1" Padding="6,1">
+                            <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -416,8 +411,6 @@
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="bg" Property="Background" Value="{DynamicResource Soft}"/>
-                                <Setter TargetName="bg" Property="BorderBrush" Value="{DynamicResource SelectionBorder}"/>
-                                <Setter TargetName="selector" Property="Background" Value="{DynamicResource Accent}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -468,14 +461,14 @@
                         <Button Click="CloseWin" Style="{StaticResource captionCloseBtn}" Content="&#xE8BB;" ToolTip="Cerrar" AutomationProperties.Name="Cerrar"/>
                     </StackPanel>
 
-                    <!-- Active Scan Tools (shown when a target is selected) -->
+                    <!-- Active Scan Tools (calm ghost controls + single primary CTA) -->
                     <DockPanel Name="TopTools" Visibility="Collapsed" VerticalAlignment="Center">
-                        <Border DockPanel.Dock="Right" Width="1" Height="18" Background="{DynamicResource Line}" Margin="8,0,2,0" VerticalAlignment="Center"/>
+                        <Border DockPanel.Dock="Right" Width="1" Height="16" Background="{DynamicResource Line}" Margin="6,0,2,0" VerticalAlignment="Center"/>
                         <Button Name="ExportButton" DockPanel.Dock="Right"
                                 WindowChrome.IsHitTestVisibleInChrome="True"
                                 ToolTip="Resumen PNG sin rutas o informe completo HTML y JSON"
-                                Click="Export" Visibility="Collapsed" Style="{StaticResource outline}"
-                                Padding="10,5" Margin="6,0,0,0">
+                                Click="Export" Visibility="Collapsed" Style="{StaticResource quiet}"
+                                Foreground="{DynamicResource Ink}" Padding="9,5" Margin="4,0,0,0">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="&#xE896;" Style="{StaticResource glyph}" FontSize="13"/>
                                 <TextBlock Text="Exportar"/>
@@ -484,28 +477,28 @@
                         <Button Name="Scan" DockPanel.Dock="Right"
                                 WindowChrome.IsHitTestVisibleInChrome="True"
                                 Click="Start" Style="{StaticResource primary}"
-                                IsEnabled="False" MinWidth="92" Margin="8,0,0,0"
+                                IsEnabled="False" MinWidth="92" Margin="6,0,0,0"
                                 FontSize="12.5" Padding="13,5.5"
                                 ToolTip="Iniciar o repetir el análisis  (F5)" Content="Analizar"/>
 
                         <StackPanel Name="Inputs" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Click="Home" Style="{StaticResource quiet}"
                                     WindowChrome.IsHitTestVisibleInChrome="True"
-                                    Padding="7,5" Margin="0,0,4,0"
+                                    Padding="7,5" Margin="0,0,2,0"
                                     ToolTip="Inicio y análisis recientes" AutomationProperties.Name="Inicio">
                                 <TextBlock Style="{StaticResource glyph}" Margin="0" FontSize="14" Text="&#xE80F;"/>
                             </Button>
-                            <Button Click="PickFile" Style="{StaticResource outline}"
+                            <Button Click="PickFile" Style="{StaticResource quiet}"
                                     WindowChrome.IsHitTestVisibleInChrome="True"
-                                    Padding="9,5" ToolTip="Abrir archivo  (Ctrl+O)">
+                                    Foreground="{DynamicResource Ink}" Padding="9,5" ToolTip="Abrir archivo  (Ctrl+O)">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE8A5;"/>
                                     <TextBlock Text="Archivo"/>
                                 </StackPanel>
                             </Button>
-                            <Button Click="PickFolder" Style="{StaticResource outline}"
+                            <Button Click="PickFolder" Style="{StaticResource quiet}"
                                     WindowChrome.IsHitTestVisibleInChrome="True"
-                                    Padding="9,5" Margin="6,0,6,0" ToolTip="Abrir carpeta">
+                                    Foreground="{DynamicResource Ink}" Padding="9,5" Margin="2,0,4,0" ToolTip="Abrir carpeta">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE8B7;"/>
                                     <TextBlock Text="Carpeta"/>
@@ -547,37 +540,46 @@
                 <!-- Left Navigation Sidebar -->
                 <Border Grid.Column="0" Background="Transparent" Padding="10,6,10,8">
                     <DockPanel>
-                        <!-- Bottom Sidebar Actions -->
+                        <!-- Compact Calm Bottom Sidebar Utilities -->
                         <StackPanel DockPanel.Dock="Bottom">
-                            <Border Height="1" Margin="6,6,6,8" Background="{DynamicResource Line}"/>
-                            <Button Name="ReviewProject" Click="Audit" ToolTip="Analizar solo el contenido de una carpeta  (Ctrl+Mayús+O)" Style="{StaticResource rail}">
+                            <Border Height="1" Margin="8,6,8,6" Background="{DynamicResource Line}"/>
+                            <Button Name="ReviewProject" Click="Audit" Height="29" FontSize="12.5" ToolTip="Analizar solo el contenido de una carpeta  (Ctrl+Mayús+O)" Style="{StaticResource rail}">
                                 <DockPanel>
-                                    <TextBlock Style="{StaticResource glyph}" Text="&#xE838;" Margin="0,0,10,0"/>
+                                    <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE838;" Margin="0,0,9,0"/>
                                     <TextBlock Text="Revisar proyecto"/>
                                 </DockPanel>
                             </Button>
-                            <Button Name="Demo" Click="Example" Style="{StaticResource rail}">
+                            <Button Name="FindCopies" Click="PickDuplicates" Height="29" FontSize="12.5" Style="{StaticResource rail}" ToolTip="Selecciona una carpeta y verifica las copias por contenido">
                                 <DockPanel>
-                                    <TextBlock Style="{StaticResource glyph}" Text="&#xE768;" Margin="0,0,10,0"/>
+                                    <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE8C8;" Margin="0,0,9,0"/>
+                                    <TextBlock Text="Buscar duplicados" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Button>
+                            <Button Name="Demo" Click="Example" Height="29" FontSize="12.5" Style="{StaticResource rail}">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE768;" Margin="0,0,9,0"/>
                                     <TextBlock Text="Probar ejemplo"/>
                                 </DockPanel>
                             </Button>
-                            <Button Click="Catalog" Style="{StaticResource rail}">
-                                <DockPanel>
-                                    <TextBlock Style="{StaticResource glyph}" Text="&#xE8F1;" Margin="0,0,10,0"/>
-                                    <TextBlock Text="Compatibilidad"/>
-                                </DockPanel>
-                            </Button>
-                            <DockPanel Margin="0,1,0,0">
+                            <!-- Compact Icon Footer Strip (Compatibility · Tutorial · Help · Theme) -->
+                            <DockPanel Margin="4,6,4,0">
                                 <Button DockPanel.Dock="Right" Name="Theme" AutomationProperties.Name="Cambiar tema"
                                         Style="{StaticResource quiet}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                        FontSize="14" Width="34" Height="34" Padding="0" Click="ToggleTheme"/>
-                                <Button Click="Guide" Style="{StaticResource rail}" ToolTip="Guía rápida y atajos  (F1)">
-                                    <DockPanel>
-                                        <TextBlock Style="{StaticResource glyph}" Text="&#xE897;" Margin="0,0,10,0"/>
-                                        <TextBlock Text="Ayuda"/>
-                                    </DockPanel>
-                                </Button>
+                                        FontSize="13.5" Width="30" Height="30" Padding="0" Click="ToggleTheme"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Click="Catalog" Style="{StaticResource quiet}" Width="30" Height="30" Padding="0"
+                                            ToolTip="Formatos compatibles (626 extensiones)" AutomationProperties.Name="Compatibilidad">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" Text="&#xE8F1;"/>
+                                    </Button>
+                                    <Button Click="OpenTutorial" Style="{StaticResource quiet}" Width="30" Height="30" Padding="0" Margin="2,0"
+                                            ToolTip="Tutorial de inicio (3 pasos)" AutomationProperties.Name="Tutorial">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" Text="&#xE82D;"/>
+                                    </Button>
+                                    <Button Click="Guide" Style="{StaticResource quiet}" Width="30" Height="30" Padding="0"
+                                            ToolTip="Guía rápida y atajos  (F1)" AutomationProperties.Name="Ayuda">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13.5" Text="&#xE897;"/>
+                                    </Button>
+                                </StackPanel>
                             </DockPanel>
                         </StackPanel>
 
@@ -648,8 +650,30 @@
                                                 <TextBlock Text="Simular" VerticalAlignment="Center"/>
                                             </DockPanel>
                                         </Button>
-                                        <Border Height="1" Margin="8,8" Background="{DynamicResource Line}"/>
-                                        <Button Name="Tab4" Tag="4" Click="TabClick" Style="{StaticResource rail}">
+                                        <TextBlock Text="ARCHIVOS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextDisabled}" Margin="11,10,0,4"/>
+                                        <Button Name="Tab8" Click="TabClick" Tag="8" Style="{StaticResource rail}" ToolTip="Ver archivos por tamaño en la carpeta de búsqueda">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource glyph}" Text="&#xE7F1;" Margin="0,0,10,0"/>
+                                    <TextBlock DockPanel.Dock="Right" Name="Badge8" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Espacio" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Button>
+                            <Button Name="Tab9" Click="TabClick" Tag="9" Style="{StaticResource rail}" ToolTip="Comparar el contenido local de archivos del mismo tamaño">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource glyph}" Text="&#xE8C8;" Margin="0,0,10,0"/>
+                                    <TextBlock DockPanel.Dock="Right" Name="Badge9" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Duplicados" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Button>
+                            <Button Name="Tab10" Click="TabClick" Tag="10" Style="{StaticResource rail}" ToolTip="Comparar los dos últimos análisis con F5">
+                                <DockPanel>
+                                    <TextBlock Style="{StaticResource glyph}" Text="&#xE81C;" Margin="0,0,10,0"/>
+                                    <TextBlock DockPanel.Dock="Right" Name="Badge10" Foreground="{DynamicResource Muted}" FontSize="11" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Cambios" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Button>
+                            <TextBlock Text="DIAGNÓSTICO" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextDisabled}" Margin="11,10,0,4"/>
+                            <Button Name="Tab4" Tag="4" Click="TabClick" Style="{StaticResource rail}">
                                             <DockPanel>
                                                 <TextBlock Style="{StaticResource glyph}" Text="&#xE946;" Margin="0,0,10,0"/>
                                                 <Border DockPanel.Dock="Right" Name="BadgeBox4" Style="{StaticResource navBadge}" Visibility="Collapsed">
@@ -668,56 +692,31 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <!-- Compact Coverage Summary Card -->
-                                <Border Name="StatsBox" Visibility="Collapsed" Margin="4,12,4,6"
-                                        Background="{DynamicResource Tile}" BorderBrush="{DynamicResource Line}"
-                                        BorderThickness="1" CornerRadius="8" Padding="10,9">
-                                    <StackPanel>
-                                        <DockPanel Margin="0,0,0,7">
-                                            <Button Name="Omitted" DockPanel.Dock="Right" Click="ShowOmitted"
-                                                    Padding="4,1" Background="Transparent" BorderThickness="0"
-                                                    Foreground="{DynamicResource Accent}" FontSize="11" FontWeight="SemiBold"
-                                                    Content="Ver detalle →"/>
-                                            <TextBlock Text="COBERTURA" Style="{StaticResource label}" FontSize="10" VerticalAlignment="Center"/>
-                                        </DockPanel>
-                                        <Border CornerRadius="3" Height="6" ClipToBounds="True" Margin="0,0,0,8" Background="{DynamicResource Line}">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Name="ReadBand"/>
-                                                    <ColumnDefinition Name="PartBand"/>
-                                                    <ColumnDefinition Name="SkipBand"/>
-                                                    <ColumnDefinition Name="FailBand"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Border Grid.Column="0" Background="{DynamicResource AccentSolid}"/>
-                                                <Border Grid.Column="1" Background="#E5A23C"/>
-                                                <Border Grid.Column="2" Background="#8E98A8"/>
-                                                <Border Grid.Column="3" Background="#D94B4B"/>
-                                            </Grid>
-                                        </Border>
-                                        <UniformGrid Columns="2">
-                                            <DockPanel Margin="0,2,6,2">
-                                                <TextBlock FontWeight="SemiBold" Name="Num0" DockPanel.Dock="Right" FontSize="11.5"/>
-                                                <Ellipse Fill="{DynamicResource AccentSolid}" Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Foreground="{DynamicResource Muted}" FontSize="11" Text="Leídos"/>
-                                            </DockPanel>
-                                            <DockPanel Margin="4,2,0,2">
-                                                <TextBlock FontWeight="SemiBold" Name="Num1" DockPanel.Dock="Right" FontSize="11.5"/>
-                                                <Ellipse Fill="#E5A23C" Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Foreground="{DynamicResource Muted}" FontSize="11" Text="Parciales"/>
-                                            </DockPanel>
-                                            <DockPanel Margin="0,2,6,0">
-                                                <TextBlock FontWeight="SemiBold" Name="Num2" DockPanel.Dock="Right" FontSize="11.5"/>
-                                                <Ellipse Fill="#8E98A8" Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Foreground="{DynamicResource Muted}" FontSize="11" Text="Sin lector"/>
-                                            </DockPanel>
-                                            <DockPanel Margin="4,2,0,0">
-                                                <TextBlock FontWeight="SemiBold" Name="Num3" DockPanel.Dock="Right" FontSize="11.5"/>
-                                                <Ellipse Fill="#D94B4B" Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                <TextBlock Foreground="{DynamicResource Muted}" FontSize="11" Text="Error"/>
-                                            </DockPanel>
-                                        </UniformGrid>
-                                    </StackPanel>
-                                </Border>
+                                <!-- Slim Frameless Coverage Strip (replaces bulky sidebar card) -->
+                                <StackPanel Name="StatsBox" Visibility="Collapsed" Margin="10,10,10,4">
+                                    <Border CornerRadius="2" Height="4" ClipToBounds="True" Margin="0,0,0,5" Background="{DynamicResource Line}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Name="ReadBand"/>
+                                                <ColumnDefinition Name="PartBand"/>
+                                                <ColumnDefinition Name="SkipBand"/>
+                                                <ColumnDefinition Name="FailBand"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="{DynamicResource AccentSolid}"/>
+                                            <Border Grid.Column="1" Background="#E5A23C"/>
+                                            <Border Grid.Column="2" Background="#8E98A8"/>
+                                            <Border Grid.Column="3" Background="#D94B4B"/>
+                                        </Grid>
+                                    </Border>
+                                    <DockPanel>
+                                        <Button Name="Omitted" DockPanel.Dock="Right" Click="ShowOmitted"
+                                                Padding="2,0" Background="Transparent" BorderThickness="0"
+                                                Foreground="{DynamicResource Accent}" FontSize="10.5" FontWeight="SemiBold"
+                                                Content="Detalle"/>
+                                        <TextBlock Name="CoverageCompact" Foreground="{DynamicResource Muted}" FontSize="10.5"
+                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                </StackPanel>
                             </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
@@ -730,35 +729,32 @@
                         BorderThickness="1,1,0,0"
                         CornerRadius="10,0,0,0">
                     <DockPanel>
-                        <!-- Unified Compact Header + Interactive Breadcrumb Strip -->
+                        <!-- Calm Frameless Header + Inline Breadcrumb -->
                         <Border DockPanel.Dock="Top" Name="Header" Visibility="Collapsed"
                                 BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
-                                Padding="20,11,18,11">
+                                Padding="20,10,16,10">
                             <StackPanel>
                                 <DockPanel>
-                                    <!-- Right Side: Interactive Breadcrumb Chip + Details Toggle -->
+                                    <!-- Right Side: Frameless Breadcrumb + Ghost Details Toggle -->
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
-                                        <Border Name="TargetBar" Visibility="Collapsed"
-                                                Background="{DynamicResource Tile}"
-                                                BorderBrush="{DynamicResource Line}" BorderThickness="1"
-                                                CornerRadius="7" Padding="9,5">
+                                        <Border Name="TargetBar" Visibility="Collapsed" Background="Transparent" Padding="4,2">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Name="TargetIcon" Style="{StaticResource glyph}" Text="&#xE8A5;" FontSize="13.5" Margin="0,0,6,0" Foreground="{DynamicResource Accent}"/>
+                                                <TextBlock Name="TargetIcon" Style="{StaticResource glyph}" Text="&#xE8A5;" FontSize="12.5" Margin="0,0,5,0" Foreground="{DynamicResource Muted}"/>
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                     <TextBlock Name="Target" FontSize="12.5" FontWeight="SemiBold" MaxWidth="135" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                     <TextBlock Name="TargetHelp" Visibility="Collapsed"/>
                                                 </StackPanel>
-                                                <TextBlock Text="en" FontSize="11.5" Foreground="{DynamicResource TextDisabled}" Margin="6,0"/>
+                                                <TextBlock Text="en" FontSize="11.5" Foreground="{DynamicResource TextDisabled}" Margin="5,0"/>
                                                 <TextBlock Name="Scope" FontSize="12" Foreground="{DynamicResource Muted}" MaxWidth="130" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                 <Button Name="RootButton" Click="PickRoot" Style="{StaticResource quiet}"
-                                                        Margin="5,0,0,0" Padding="5,2" Foreground="{DynamicResource Accent}"
+                                                        Margin="4,0,0,0" Padding="5,2" Foreground="{DynamicResource Accent}"
                                                         FontSize="11.5" FontWeight="SemiBold" Content="Cambiar" IsEnabled="False"
                                                         ToolTip="Cambiar carpeta de búsqueda"/>
                                             </StackPanel>
                                         </Border>
                                         <Button Name="ViewDetail" Click="ToggleDetail" Visibility="Collapsed"
-                                                Style="{StaticResource outline}" Margin="8,0,0,0"
-                                                VerticalAlignment="Center" Padding="10,5.5"
+                                                Style="{StaticResource quiet}" Margin="6,0,0,0"
+                                                VerticalAlignment="Center" Padding="9,5"
                                                 ToolTip="Mostrar u ocultar el inspector  (Ctrl+I)">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE8A9;"/>
@@ -767,37 +763,53 @@
                                         </Button>
                                     </StackPanel>
 
-                                    <!-- Left Side: Compact Status Badge + Headline + Summary -->
+                                    <!-- Left Side: Subtle Status Dot + Clean Title + Summary -->
                                     <DockPanel VerticalAlignment="Center">
-                                        <Border Name="StatusBox" Width="34" Height="34" VerticalAlignment="Center"
-                                                Margin="0,0,12,0" CornerRadius="8" DockPanel.Dock="Left">
+                                        <Border Name="StatusBox" Width="28" Height="28" VerticalAlignment="Center"
+                                                Margin="0,0,10,0" CornerRadius="7" DockPanel.Dock="Left">
                                             <TextBlock Name="StatusIcon" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                                       FontSize="16" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                                                       FontSize="13.5" VerticalAlignment="Center" HorizontalAlignment="Center"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Name="Headline" FontFamily="Segoe UI Variable Display, Inter, Segoe UI"
-                                                       FontSize="17.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       FontSize="16.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                                        TextWrapping="NoWrap" AutomationProperties.LiveSetting="Polite"/>
-                                            <TextBlock Name="Summary" FontSize="12" Margin="0,1.5,0,0"
+                                            <TextBlock Name="Summary" FontSize="12" Margin="0,1,0,0"
                                                        Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
                                         </StackPanel>
                                     </DockPanel>
                                 </DockPanel>
 
-                                <ProgressBar Name="Busy" Visibility="Collapsed" IsIndeterminate="True" Height="2.5"
-                                             Margin="0,10,0,0" BorderThickness="0" Background="{DynamicResource Tile}"
+                                <ProgressBar Name="Busy" Visibility="Collapsed" IsIndeterminate="True" Height="2"
+                                             Margin="0,8,0,0" BorderThickness="0" Background="{DynamicResource Tile}"
                                              Foreground="{DynamicResource Accent}"/>
-                                <TextBlock Name="ContextInfo" Visibility="Collapsed" Margin="0,8,0,0" FontSize="12"
+                                <TextBlock Name="ContextInfo" Visibility="Collapsed" Margin="0,6,0,0" FontSize="12"
                                            Foreground="{DynamicResource Muted}"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Workspace Body -->
-                        <Grid Name="ContentArea" Margin="18,14,18,14">
+                        <Grid Name="ContentArea" Margin="18,12,18,12">
                             <DockPanel>
-                                <!-- Contextual Toolbar Area (Simulator Segmented Bar + Filter Search Bar) -->
+                                <!-- Contextual Toolbar Area (Calm Compact Storage + Simulator + Search) -->
                                 <StackPanel DockPanel.Dock="Top">
-                                    <!-- Simulator Controls -->
+                                    <StackPanel Name="StorageBar" Visibility="Collapsed" Margin="0,0,0,10">
+                                        <DockPanel>
+                                            <Button Name="StorageAction" Click="StorageClick" Style="{StaticResource quiet}"
+                                                    Foreground="{DynamicResource Accent}" FontWeight="SemiBold"
+                                                    DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Padding="9,5"/>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Name="StorageTitle" FontSize="14.5" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"/>
+                                                <TextBlock Name="StorageNote" FontSize="11.5" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <ProgressBar Name="CopyProgress" IsIndeterminate="True" Height="2" Margin="0,8,0,0" Foreground="{DynamicResource Accent}" Visibility="Collapsed"/>
+                                        <Border CornerRadius="2.5" ClipToBounds="True" Margin="0,9,0,4">
+                                            <Grid Name="SpaceChart" Height="5"/>
+                                        </Border>
+                                        <WrapPanel Name="SizeFilters" Margin="-4,0,0,0"/>
+                                    </StackPanel>
+                            <!-- Simulator Controls -->
                                     <StackPanel Name="Simulator" Visibility="Collapsed" Margin="0,0,0,10">
                                         <DockPanel>
                                             <Border DockPanel.Dock="Left" Background="{DynamicResource Tile}"
@@ -830,28 +842,27 @@
                                         </Border>
                                     </StackPanel>
 
-                                    <!-- Filter & Depth Bar -->
-                                    <DockPanel Name="FilterBox" Visibility="Collapsed" Margin="0,0,0,10">
+                                    <!-- Minimalist Filter & Depth Bar -->
+                                    <DockPanel Name="FilterBox" Visibility="Collapsed" Margin="0,0,0,8">
+                                        <Button DockPanel.Dock="Right" Name="PackButton" Content="Crear ZIP…" Style="{StaticResource quiet}"
+                                                Foreground="{DynamicResource Ink}" Margin="8,0,0,0" Padding="9,5" FontSize="12" Click="Pack"
+                                                ToolTip="Revisar y empaquetar las filas seleccionadas y sus recursos locales (Ctrl+Mayús+Z)"/>
                                         <Button DockPanel.Dock="Right" Name="SwitchDepth" Visibility="Collapsed"
-                                                Padding="10,5.5" FontSize="12" Foreground="{DynamicResource Accent}"
-                                                Background="{DynamicResource Soft}" BorderBrush="{DynamicResource SelectionBorder}"
-                                                BorderThickness="1" Click="ToggleDepth" Margin="10,0,0,0"/>
+                                                Padding="9,5" FontSize="12" Foreground="{DynamicResource Accent}"
+                                                Background="{DynamicResource Soft}" BorderThickness="0" Click="ToggleDepth" Margin="8,0,0,0"/>
                                         <TextBlock Name="CountLabel" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                                   Margin="12,0,0,0" FontSize="12" Foreground="{DynamicResource Muted}"
+                                                   Margin="10,0,0,0" FontSize="11.5" Foreground="{DynamicResource TextDisabled}"
                                                    FontFamily="Cascadia Mono, JetBrains Mono, Consolas"/>
-                                        <Border Background="{DynamicResource Tile}" BorderThickness="1"
-                                                BorderBrush="{DynamicResource Line}" Padding="10,5.5" CornerRadius="7">
+                                        <Border Background="{DynamicResource Tile}" Padding="10,5.5" CornerRadius="7">
                                             <DockPanel>
-                                                <TextBlock Style="{StaticResource glyph}" Text="&#xE721;" FontSize="13" Foreground="{DynamicResource Muted}"/>
+                                                <TextBlock Style="{StaticResource glyph}" Text="&#xE721;" FontSize="12.5" Foreground="{DynamicResource TextDisabled}"/>
                                                 <Button DockPanel.Dock="Right" Click="ClearFilter" Style="{StaticResource quiet}"
-                                                        Padding="5,1" FontSize="11" ToolTip="Limpiar búsqueda" Content="✕"
+                                                        Padding="4,1" FontSize="10.5" ToolTip="Limpiar búsqueda" Content="✕"
                                                         AutomationProperties.Name="Limpiar filtro"/>
-                                                <Border DockPanel.Dock="Right" Name="SearchKeycap" Style="{StaticResource keycap}" Margin="0,0,4,0">
-                                                    <TextBlock Text="Ctrl F" Style="{StaticResource keycapText}" FontSize="10"/>
-                                                </Border>
+                                                <Border DockPanel.Dock="Right" Name="SearchKeycap" Visibility="Collapsed"/>
                                                 <Grid>
                                                     <TextBlock Name="SearchHint" Foreground="{DynamicResource TextDisabled}"
-                                                               IsHitTestVisible="False" Text="Filtrar archivos o rutas…"
+                                                               IsHitTestVisible="False" Text="Filtrar archivos o rutas…  (Ctrl+F)"
                                                                FontSize="12.5" VerticalAlignment="Center"/>
                                                     <TextBox Name="Search" TextChanged="SearchChanged"
                                                              VerticalContentAlignment="Center" FontSize="12.5" Padding="0"
@@ -924,7 +935,8 @@
 
                                                     <Border Height="1" Background="{DynamicResource Line}" Margin="0,0,0,12"/>
 
-                                                    <!-- Location -->
+                                                    <Image Name="Miniature" Visibility="Collapsed" StretchDirection="DownOnly" MaxHeight="145" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                                            <!-- Location -->
                                                     <TextBlock Style="{StaticResource label}" Text="UBICACIÓN" Margin="0,0,0,4"/>
                                                     <TextBlock Name="DetailsPath" FontSize="12"
                                                                FontFamily="Cascadia Mono, JetBrains Mono, Consolas"
@@ -933,7 +945,7 @@
 
                                                     <!-- Relation -->
                                                     <TextBlock Style="{StaticResource label}" Name="RelationTitle" Margin="0,14,0,4"/>
-                                                    <TextBlock Name="DetailsRelation" FontSize="12.5" LineHeight="18"
+                                                    <TextBlock Name="DetailsRelation" FontSize="12.5" LineHeight="18" TextWrapping="Wrap"
                                                                MaxHeight="88" TextTrimming="CharacterEllipsis"/>
 
                                                     <!-- Evidence Code Card -->
@@ -965,7 +977,7 @@
                                                                 <Setter Property="FontSize" Value="12.5"/>
                                                             </Style>
                                                         </StackPanel.Resources>
-                                                        <Button Click="InspectGraph" Style="{StaticResource rail}">
+                                                        <Button Name="InspectMapButton" Click="InspectGraph" Style="{StaticResource rail}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Style="{StaticResource glyph}" FontSize="13" Text="&#xE8CE;"/>
                                                                 <TextBlock Text="Ver en el mapa"/>
@@ -1013,7 +1025,7 @@
                                                 </Grid>
                                             </Border>
 
-                                            <ListBox Name="Rows" SelectionChanged="RowSelected" MouseDoubleClick="OpenRow"
+                                            <ListBox Name="Rows" SelectionMode="Extended" SelectionChanged="RowSelected" MouseDoubleClick="OpenRow"
                                                      PreviewKeyDown="RowKey" VirtualizingPanel.VirtualizationMode="Recycling"
                                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                      BorderThickness="0" Background="Transparent"
@@ -1026,18 +1038,14 @@
                                                                 <ColumnDefinition Width="1.2*"/>
                                                             </Grid.ColumnDefinitions>
 
-                                                            <!-- Column 0: Refined Extension Chip + File Title -->
+                                                            <!-- Column 0: Minimalist Color Dot + Subtle Extension Tag + File Title -->
                                                             <DockPanel Margin="0,0,10,0">
-                                                                <Grid DockPanel.Dock="Left" Width="46" Height="24" Margin="0,0,10,0" VerticalAlignment="Center">
-                                                                    <Border CornerRadius="5" Background="{Binding Color}" Opacity="0.14"/>
-                                                                    <Border CornerRadius="5" BorderBrush="{Binding Color}" BorderThickness="1" Opacity="0.30"/>
-                                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                                        <Ellipse Width="5" Height="5" Fill="{Binding Color}" Margin="0,0,4,0" VerticalAlignment="Center"/>
-                                                                        <TextBlock Text="{Binding FileTag}" FontFamily="Cascadia Mono, JetBrains Mono, Consolas"
-                                                                                   FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Ink}"
-                                                                                   TextWrapping="NoWrap" VerticalAlignment="Center"/>
-                                                                    </StackPanel>
-                                                                </Grid>
+                                                                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Width="46" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                                    <Ellipse Width="6.5" Height="6.5" Fill="{Binding Color}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding FileTag}" FontFamily="Cascadia Mono, JetBrains Mono, Consolas"
+                                                                               FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Muted}"
+                                                                               TextWrapping="NoWrap" VerticalAlignment="Center"/>
+                                                                </StackPanel>
                                                                 <StackPanel VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold"
                                                                                TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
@@ -1223,23 +1231,21 @@
                                         </Grid>
                                     </Border>
 
-                                    <!-- Magnetic Dropzone / Empty State -->
+                                    <!-- Calm Airy Welcome / Interactive Dropzone -->
                                     <ScrollViewer Name="Empty" VerticalScrollBarVisibility="Auto">
-                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="540" Margin="0,8">
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="500" Margin="0,8">
                                             <Grid Name="DropZoneContainer" RenderTransformOrigin="0.5,0.5">
                                                 <Grid.RenderTransform>
                                                     <ScaleTransform x:Name="DropScale" ScaleX="1" ScaleY="1"/>
                                                 </Grid.RenderTransform>
 
-                                                <Border Name="DropZone" Background="{DynamicResource SurfaceElevated}"
-                                                        CornerRadius="14" Padding="38,34">
+                                                <Border Name="DropZone" Background="{DynamicResource Paper}"
+                                                        CornerRadius="14" Padding="34,30">
                                                     <StackPanel HorizontalAlignment="Center">
-                                                        <!-- Minimal Precision Emblem (replaces clipart folder) -->
+                                                        <!-- Minimal Precision Emblem -->
                                                         <Grid Name="WelcomeArt" HorizontalAlignment="Center" Margin="0,0,0,18">
-                                                            <Border Width="58" Height="58" CornerRadius="14"
-                                                                    Background="{DynamicResource Soft}"
-                                                                    BorderBrush="{DynamicResource SelectionBorder}" BorderThickness="1">
-                                                                <Viewbox Width="30" Height="30">
+                                                            <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource Soft}">
+                                                                <Viewbox Width="26" Height="26">
                                                                     <Canvas Width="32" Height="32">
                                                                         <Path Stroke="{DynamicResource Accent}" StrokeThickness="2.2"
                                                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round"
@@ -1256,9 +1262,9 @@
                                                                    FontFamily="Segoe UI Variable Display, Inter, Segoe UI"
                                                                    FontSize="22" FontWeight="SemiBold" TextAlignment="Center"/>
                                                         <TextBlock Name="Help"
-                                                                   Text="Arrastra aquí un archivo o una carpeta para ver todas sus referencias y simular cambios sin tocar los originales."
+                                                                   Text="Arrastra aquí un archivo o carpeta para comprobar sus referencias sin modificar tus originales."
                                                                    TextAlignment="Center" FontSize="13.5" Foreground="{DynamicResource Muted}"
-                                                                   LineHeight="21" Margin="0,8,0,0" MaxWidth="420"/>
+                                                                   LineHeight="21" Margin="0,8,0,0" MaxWidth="400"/>
 
                                                         <!-- Primary Welcome CTAs -->
                                                         <StackPanel Name="WelcomeButtons" Margin="0,22,0,0" HorizontalAlignment="Center">
@@ -1276,47 +1282,22 @@
                                                                     </StackPanel>
                                                                 </Button>
                                                             </StackPanel>
-
-                                                            <!-- Quick Shortcut Hints -->
-                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0">
-                                                                <Border Style="{StaticResource keycap}" Margin="0,0,5,0"><TextBlock Text="Ctrl O" Style="{StaticResource keycapText}"/></Border>
-                                                                <TextBlock Text="Abrir" FontSize="11.5" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                                                                <Border Style="{StaticResource keycap}" Margin="0,0,5,0"><TextBlock Text="Ctrl K" Style="{StaticResource keycapText}"/></Border>
-                                                                <TextBlock Text="Comandos" FontSize="11.5" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-                                                            </StackPanel>
                                                         </StackPanel>
                                                     </StackPanel>
                                                 </Border>
 
-                                                <!-- Dashed Interactive Drop Border -->
-                                                <Rectangle Name="DropDashed" RadiusX="14" RadiusY="14"
-                                                           Stroke="{DynamicResource BorderStrong}" StrokeThickness="1.5"
+                                                <!-- Dashed Drop Border (appears cleanly when dragging a file over) -->
+                                                <Rectangle Name="DropDashed" Visibility="Collapsed" RadiusX="14" RadiusY="14"
+                                                           Stroke="{DynamicResource Accent}" StrokeThickness="1.5"
                                                            StrokeDashArray="5 4" IsHitTestVisible="False"/>
                                             </Grid>
 
-                                            <!-- Quick-Start Secondary Cards (Welcome only) -->
-                                            <UniformGrid Name="WelcomeCards" Columns="2" Margin="0,12,0,0">
-                                                <Button Click="Example" Style="{StaticResource outline}" Margin="0,0,6,0"
-                                                        Padding="14,11" HorizontalContentAlignment="Stretch">
-                                                    <DockPanel>
-                                                        <TextBlock DockPanel.Dock="Right" Text="→" FontSize="14" Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
-                                                        <StackPanel>
-                                                            <TextBlock Text="Explorar ejemplo" FontSize="13" FontWeight="SemiBold"/>
-                                                            <TextBlock Text="Proyecto listo con 6 enlaces y grafo" FontSize="11.5" Foreground="{DynamicResource Muted}" FontWeight="Normal" Margin="0,2,0,0"/>
-                                                        </StackPanel>
-                                                    </DockPanel>
-                                                </Button>
-                                                <Button Click="Audit" Style="{StaticResource outline}" Margin="6,0,0,0"
-                                                        Padding="14,11" HorizontalContentAlignment="Stretch">
-                                                    <DockPanel>
-                                                        <Border DockPanel.Dock="Right" Style="{StaticResource keycap}"><TextBlock Text="Ctrl ⇧ O" Style="{StaticResource keycapText}" FontSize="9.5"/></Border>
-                                                        <StackPanel>
-                                                            <TextBlock Text="Revisar proyecto" FontSize="13" FontWeight="SemiBold"/>
-                                                            <TextBlock Text="Detecta rotos y sin referencias" FontSize="11.5" Foreground="{DynamicResource Muted}" FontWeight="Normal" Margin="0,2,0,0"/>
-                                                        </StackPanel>
-                                                    </DockPanel>
-                                                </Button>
-                                            </UniformGrid>
+                                            <!-- Lightweight Inline Links (no heavy duplicated boxes) -->
+                                            <StackPanel Name="WelcomeCards" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,4,0,0">
+                                                <Button Click="Example" Style="{StaticResource quiet}" Foreground="{DynamicResource Accent}" Padding="10,6" Content="Explorar ejemplo →"/>
+                                                <TextBlock Text="·" Foreground="{DynamicResource BorderStrong}" VerticalAlignment="Center" Margin="2,0"/>
+                                                <Button Click="OpenTutorial" Style="{StaticResource quiet}" Padding="10,6" Content="Cómo funciona (3 pasos)"/>
+                                            </StackPanel>
                                         </StackPanel>
                                     </ScrollViewer>
                                 </Grid>
@@ -1447,7 +1428,7 @@
                                 <DockPanel Margin="6,0,0,7"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Border Style="{StaticResource keycap}"><TextBlock Text="Ctrl F" Style="{StaticResource keycapText}"/></Border></StackPanel><TextBlock Text="Filtrar lista" FontSize="12" VerticalAlignment="Center"/></DockPanel>
                                 <DockPanel Margin="0,0,12,7"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Border Style="{StaticResource keycap}"><TextBlock Text="Ctrl I" Style="{StaticResource keycapText}"/></Border></StackPanel><TextBlock Text="Panel de detalles" FontSize="12" VerticalAlignment="Center"/></DockPanel>
                                 <DockPanel Margin="6,0,0,7"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Border Style="{StaticResource keycap}"><TextBlock Text="Alt ← →" Style="{StaticResource keycapText}"/></Border></StackPanel><TextBlock Text="Historial del mapa" FontSize="12" VerticalAlignment="Center"/></DockPanel>
-                                <DockPanel Margin="0,0,12,0"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Border Style="{StaticResource keycap}"><TextBlock Text="Ctrl 1–8" Style="{StaticResource keycapText}"/></Border></StackPanel><TextBlock Text="Cambiar de vista" FontSize="12" VerticalAlignment="Center"/></DockPanel>
+                                <DockPanel Margin="0,0,12,0"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Border Style="{StaticResource keycap}"><TextBlock Text="Ctrl 1–9" Style="{StaticResource keycapText}"/></Border></StackPanel><TextBlock Text="Cambiar de vista" FontSize="12" VerticalAlignment="Center"/></DockPanel>
                                 <DockPanel Margin="6,0,0,0"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Border Style="{StaticResource keycap}"><TextBlock Text="Esc" Style="{StaticResource keycapText}"/></Border></StackPanel><TextBlock Text="Cerrar / volver" FontSize="12" VerticalAlignment="Center"/></DockPanel>
                             </UniformGrid>
                         </StackPanel>
@@ -1455,8 +1436,7 @@
 
                     <DockPanel Margin="0,16,0,0">
                         <Button DockPanel.Dock="Right" Click="CloseHelp" Style="{StaticResource primary}" Padding="16,7" Content="Entendido"/>
-                        <TextBlock Text="Los enlaces dinámicos generados al ejecutar código pueden quedar fuera."
-                                   FontSize="11.5" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Left" Click="OpenTutorial" Style="{StaticResource quiet}" Foreground="{DynamicResource Accent}" Padding="8,6" Content="Ver tutorial (3 pasos)"/>
                     </DockPanel>
                 </StackPanel>
                 </Border>
@@ -1528,6 +1508,72 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- First-Run Lightweight 3-Step Tutorial Overlay -->
+        <Grid Name="TutorialOverlay" Visibility="Collapsed" Background="{DynamicResource ModalScrim}" MouseLeftButtonDown="BackdropCloseTutorial">
+            <Grid Width="468" VerticalAlignment="Center" HorizontalAlignment="Center" MouseLeftButtonDown="SwallowClick">
+                <Border Background="{DynamicResource SurfaceElevated}" CornerRadius="14">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="30" ShadowDepth="8" Opacity="0.26" Color="#000000"/>
+                    </Border.Effect>
+                </Border>
+                <Border Background="{DynamicResource SurfaceElevated}" BorderBrush="{DynamicResource BorderStrong}"
+                        BorderThickness="1" CornerRadius="14" Padding="26,22">
+                    <StackPanel>
+                        <!-- Progress Pills + Skip -->
+                        <DockPanel Margin="0,0,0,20">
+                            <Button DockPanel.Dock="Right" Click="CloseTutorial" Style="{StaticResource quiet}"
+                                    Padding="7,3" FontSize="12" Content="Saltar" ToolTip="Cerrar tutorial  (Esc)"/>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Name="TutDot0" Width="22" Height="6" CornerRadius="3" Background="{DynamicResource Accent}" Margin="0,0,5,0"/>
+                                <Border Name="TutDot1" Width="7" Height="6" CornerRadius="3" Background="{DynamicResource BorderStrong}" Margin="0,0,5,0"/>
+                                <Border Name="TutDot2" Width="7" Height="6" CornerRadius="3" Background="{DynamicResource BorderStrong}"/>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Step Icon Badge -->
+                        <Border Width="48" Height="48" CornerRadius="12" Background="{DynamicResource Soft}"
+                                HorizontalAlignment="Left" Margin="0,0,0,14">
+                            <TextBlock Name="TutGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                       FontSize="20" Foreground="{DynamicResource Accent}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8A5;"/>
+                        </Border>
+
+                        <!-- Step Copy -->
+                        <TextBlock Name="TutEyebrow" Style="{StaticResource label}" FontSize="10.5" Margin="0,0,0,5"
+                                   Text="PASO 1 DE 3  ·  SOLO LECTURA"/>
+                        <TextBlock Name="TutTitle" FontFamily="Segoe UI Variable Display, Inter, Segoe UI"
+                                   FontSize="19.5" FontWeight="SemiBold" Margin="0,0,0,8"
+                                   Text="Comprueba antes de borrar o mover"/>
+                        <TextBlock Name="TutBody" FontSize="13.5" LineHeight="21" Foreground="{DynamicResource Muted}"
+                                   Text="Arrastra cualquier archivo o carpeta a la ventana. CanIDelete analiza referencias de forma 100% local y nunca modifica tus archivos."/>
+
+                        <!-- Subtle Tip Strip -->
+                        <Border Background="{DynamicResource Tile}" CornerRadius="8" Padding="12,9" Margin="0,16,0,20">
+                            <TextBlock Name="TutTip" FontSize="12" Foreground="{DynamicResource Muted}" LineHeight="18"/>
+                        </Border>
+
+                        <!-- Footer Navigation -->
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Name="TutBack" Click="TutorialPrev" Style="{StaticResource quiet}"
+                                        Padding="11,7" Margin="0,0,6,0" Content="Anterior" Visibility="Collapsed"/>
+                                <Button Name="TutDone" Click="CloseTutorial" Style="{StaticResource outline}"
+                                        Padding="14,7" Margin="0,0,8,0" Content="Empezar" Visibility="Collapsed"/>
+                                <Button Name="TutDemo" Click="TutorialTryDemo" Style="{StaticResource primary}"
+                                        Padding="16,7" Content="Probar ejemplo" Visibility="Collapsed"/>
+                                <Button Name="TutNext" Click="TutorialNext" Style="{StaticResource primary}"
+                                        Padding="16,7" Content="Siguiente →"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Style="{StaticResource keycap}" Margin="0,0,5,0"><TextBlock Text="Esc" Style="{StaticResource keycapText}" FontSize="9.5"/></Border>
+                                <TextBlock Text="cerrar" FontSize="11.5" Foreground="{DynamicResource TextDisabled}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
                 </Border>
             </Grid>
         </Grid>

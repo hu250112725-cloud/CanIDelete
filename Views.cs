@@ -13,6 +13,7 @@ namespace CanIDelete;
 public partial class MainWindow
 {
     static readonly string ThemeFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CanIDelete", "theme.txt");
+    static readonly string OnboardingFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CanIDelete", "onboarding.txt");
     internal bool dark;
 
     List<Impact>? simulation;
@@ -35,36 +36,36 @@ public partial class MainWindow
             Resources[name] = brush;
         }
 
-        // Precision Fluent Palette (Light / Dark)
-        Paint("WindowBase", "#F3F4F6", "#0D0E12");
-        Paint("CanvasBg", "#F3F4F6", "#0D0E12");
-        Paint("Paper", "#FFFFFF", "#13151B");
-        Paint("SurfaceElevated", "#FFFFFF", "#1A1D25");
-        Paint("Tile", "#F1F3F6", "#171A21");
-        Paint("Hover", "#EAEDF2", "#222631");
-        Paint("Soft", "#EDF1FF", "#202840");
-        Paint("SelectionBorder", "#C7D5FF", "#344470");
-        Paint("Ink", "#111318", "#F3F4F7");
-        Paint("Muted", "#5A606E", "#939AA8");
-        Paint("TextDisabled", "#969CA8", "#5B6270");
-        Paint("Line", "#E4E7EC", "#232732");
-        Paint("BorderStrong", "#CBD0DA", "#353B4B");
-        Paint("Dot", "#D5DAE2", "#272C38");
+        // Calm Minimalist Palette (Things 3 / Linear / Craft inspired — softer contrast, zero visual harshness)
+        Paint("WindowBase", "#F6F6F7", "#101114");
+        Paint("CanvasBg", "#F6F6F7", "#101114");
+        Paint("Paper", "#FFFFFF", "#15171C");
+        Paint("SurfaceElevated", "#FFFFFF", "#1B1E25");
+        Paint("Tile", "#F3F4F6", "#1A1D24");
+        Paint("Hover", "#ECEEF1", "#222630");
+        Paint("Soft", "#EFF3FF", "#1E263B");
+        Paint("SelectionBorder", "#D6E0FF", "#2D3B5E");
+        Paint("Ink", "#16181D", "#EEF0F4");
+        Paint("Muted", "#646B78", "#8F96A4");
+        Paint("TextDisabled", "#9BA1AE", "#5A606D");
+        Paint("Line", "#ECEEF2", "#21252F");
+        Paint("BorderStrong", "#D5D9E2", "#313746");
+        Paint("Dot", "#DCE0E8", "#252A36");
 
-        Paint("Accent", "#2F5CE0", "#6C93FF");
+        Paint("Accent", "#2F5CE0", "#6E95FF");
         Paint("AccentSolid", "#2F5CE0", "#3B66E5");
-        Paint("SuccessFg", "#157F3D", "#4ADE80");
-        Paint("SuccessBg", "#E7F7ED", "#142B1F");
-        Paint("Caution", "#9A5B06", "#FBBF24");
-        Paint("AmberBg", "#FEF3DD", "#2F2412");
+        Paint("SuccessFg", "#167A3D", "#4ADE80");
+        Paint("SuccessBg", "#EAF7EF", "#14291E");
+        Paint("Caution", "#945708", "#FBBF24");
+        Paint("AmberBg", "#FEF5E4", "#2B2212");
         Paint("Red", "#C42B1C", "#F87171");
-        Paint("DangerBg", "#FDECEC", "#341A1E");
-        Paint("InfoBg", "#EDF1FF", "#1B2540");
+        Paint("DangerBg", "#FDEEEF", "#31191D");
+        Paint("InfoBg", "#EFF3FF", "#1B243D");
 
-        Paint("HudBg", "#EEFFFFFF", "#EE1A1D25");
-        Paint("ScrollbarThumb", "#385A606E", "#38939AA8");
-        Paint("ScrollbarThumbHover", "#785A606E", "#78939AA8");
-        Paint("ModalScrim", "#520B0C0E", "#80050608");
+        Paint("HudBg", "#F0FFFFFF", "#F01B1E25");
+        Paint("ScrollbarThumb", "#30646B78", "#308F96A4");
+        Paint("ScrollbarThumbHover", "#68646B78", "#688F96A4");
+        Paint("ModalScrim", "#470B0C0E", "#75050608");
 
         ApplyBackdropBrush();
         if (IsLoaded) NativeChrome.TryApply(this, dark, enableMica: micaActive);
@@ -154,6 +155,7 @@ public partial class MainWindow
         var q = Search.Text.Trim();
         SearchHint.Visibility = SearchKeycap.Visibility = q.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         var subset = q.Length == 0 ? visibleEntries : visibleEntries.Where(e => e.Source.Contains(q, StringComparison.OrdinalIgnoreCase)
+             || e.BadgeText.Contains(q, StringComparison.OrdinalIgnoreCase)
              || e.Destination.Contains(q, StringComparison.OrdinalIgnoreCase) || e.Detail.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         CountLabel.Text = q.Length > 0 ? $"{subset.Count:N0} / {visibleEntries.Count:N0}" :
             subset.Count == 1 ? "1 resultado" : $"{subset.Count:N0} resultados";
@@ -161,6 +163,7 @@ public partial class MainWindow
         Rows.ItemsSource = subset;
         ResultsGrid.Visibility = ViewDetail.Visibility = subset.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         Rows.SelectedIndex = subset.Count > 0 ? 0 : -1;
+        UpdatePackButton();
         Rows.Visibility = subset.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         Empty.Visibility = subset.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (subset.Count > 0) Rows.ScrollIntoView(subset[0]);
@@ -191,7 +194,9 @@ public partial class MainWindow
 
         RenameBox.Visibility = Visibility.Collapsed;
         currentTab = tab;
+        ViewHeading(report, tab);
         reading?.Cancel();
+        StorageBar.Visibility = tab >= 8 ? Visibility.Visible : Visibility.Collapsed;
         if (tab != 0) indirect = false;
         SwitchDepth.Visibility = tab == 0 && report.Indirect.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         SwitchDepth.Content = indirect ? "Ver directos" : $"Ver indirectos  {report.Indirect.Count:N0}";
@@ -242,6 +247,7 @@ public partial class MainWindow
         if (tab == 2) { DrawGraph(); return; }
         var list = tab switch
         {
+            8 or 9 or 10 => StorageRows(tab),
             0 when indirect => report.Indirect.Select(d => new Entry(d.Source, d.Via, $"{d.Depth} pasos  ·  A través de " + ShortPath(d.Via))
                 { BadgeText = $"{d.Depth} pasos", BadgeTone = "neutral" }).ToList(),
             1 => report.Broken.Select(e => e with
@@ -290,8 +296,8 @@ public partial class MainWindow
                 : col;
             return e with { DisplayPath = dir, Column = col, ColumnDetail = detail, Subline = extra ? dir : "" };
         }).ToList();
-        sortColumn = tab is 3 or 7 ? -1 : 0;
-        descending = false;
+        sortColumn = tab is 3 or 7 or 9 or 10 ? -1 : tab == 8 ? 1 : 0;
+        descending = tab == 8;
         SortList();
         Hint.Text = tab switch { 1 => "No hay destinos ausentes detectados", 3 => "Sin enlaces afectados detectados", 4 => "No hubo avisos de lectura", _ => "Ninguna referencia encontrada" };
         Help.Text = tab switch { 1 => "Los enlaces externos y los destinos que no se pueden comprobar quedan fuera de esta lista.", 3 => "Los enlaces que ya están rotos se muestran por separado.", 4 => "El análisis solo cubre los formatos compatibles.", _ => "Prueba con una carpeta de búsqueda más amplia." };
@@ -299,7 +305,10 @@ public partial class MainWindow
         if (tab == 5) { Hint.Text = "No se detectaron enlaces salientes"; Help.Text = "Consulta si existe un lector para tu archivo en Formatos."; }
         if (tab == 7) { Hint.Text = "Sin archivos locales en la carpeta"; Help.Text = "Las ubicaciones omitidas se detallan en Avisos."; }
         if (tab == 7 && onlyUnlinked) { Hint.Text = "Sin archivos que coincidan"; Help.Text = "Pulsa Mostrar todos para volver al proyecto."; }
+        if (tab >= 8) StorageEmpty(tab);
         originalHint = Hint.Text; originalHelp = Help.Text;
         ApplyFilter();
+        if (tab == 9 && report.Duplicates == null && !verificationStarted) CheckCopies();
+        if (tab >= 8) Actions.Children.OfType<Button>().First(b => (string)b.Tag == tab.ToString()).BringIntoView();
     }
 }

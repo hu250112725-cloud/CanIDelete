@@ -24,6 +24,8 @@ public sealed partial record Entry
     [JsonIgnore] public string BadgeText { get; init; } = "";
     [JsonIgnore] public string BadgeTone { get; init; } = "";
     [JsonIgnore] public bool HasBadge => BadgeText.Length != 0;
+    [JsonIgnore] public long Bytes { get; init; }
+    [JsonIgnore] public int Group { get; init; }
     [JsonIgnore] public int Uses { get; init; }
     [JsonIgnore] public bool HasSubline => Subline.Length != 0;
     [JsonIgnore] public string FileTag => Kind.Length > 4 ? Kind[..4] : Kind.Length == 0 ? "···" : Kind;
@@ -51,7 +53,7 @@ public partial class MainWindow
     readonly List<(string Path, string Scope)> recent = [];
     CancellationTokenSource? reading;
     int copyFeedbackId;
-    static readonly string[] Names = ["Referencias", "Enlaces rotos", "Mapa de dependencias", "Simulación", "Avisos", "Recursos", "Cobertura", "Contenido"];
+    static readonly string[] Names = ["Referencias", "Enlaces rotos", "Mapa de dependencias", "Simulación", "Avisos", "Recursos", "Cobertura", "Contenido", "Espacio", "Duplicados", "Cambios"];
 
     void Remember()
     {
@@ -104,12 +106,13 @@ public partial class MainWindow
     void ResetWorkspace()
     {
         reading?.Cancel();
+        ResetStorage();
         bool welcome = target == "";
         ResultsGrid.Visibility = SideData.Visibility = ViewDetail.Visibility = Visibility.Collapsed;
         TopTools.Visibility = TargetBar.Visibility = Header.Visibility = welcome ? Visibility.Collapsed : Visibility.Visible;
         WelcomeArt.Visibility = WelcomeButtons.Visibility = WelcomeCards.Visibility = welcome ? Visibility.Visible : Visibility.Collapsed;
-        DropDashed.Visibility = welcome ? Visibility.Visible : Visibility.Collapsed;
-        DropZone.SetResourceReference(BackgroundProperty, welcome ? "SurfaceElevated" : "Paper");
+        DropDashed.Visibility = Visibility.Collapsed;
+        DropZone.SetResourceReference(BackgroundProperty, "Paper");
         Footnote.Text = "Los originales se conservan.";
         Scan.Content = "Analizar";
     }
@@ -126,13 +129,16 @@ public partial class MainWindow
         var title = currentTab switch
         {
             1 => "Destino ausente", 3 => "Impacto", 4 => "Motivo", 5 => "Origen", 7 => "Referencias", 0 when indirect => "A través de",
+            8 => "Tamaño", 9 => "Grupo", 10 => "Cambio",
             0 when report?.Folder == true => "Destino", _ => "Ubicación"
         };
         string arrow = descending ? "   ↓" : "   ↑";
         SortName.Content = "Nombre" + (sortColumn == 0 ? arrow : "");
         SortPath.Content = title + (sortColumn == 1 ? arrow : "");
         if (sortColumn < 0) return;
-        string Key(Entry entry) => sortColumn == 0 ? entry.Title : currentTab == 7 ? entry.Uses.ToString("D10") : entry.Column;
+        string Key(Entry entry) => sortColumn == 0 ? entry.Title : currentTab == 8 ? entry.Bytes.ToString("D20")
+            : currentTab == 9 ? entry.Group.ToString("D10") : currentTab == 10 ? entry.BadgeText
+            : currentTab == 7 ? entry.Uses.ToString("D10") : entry.Column;
         var ordered = descending ? visibleEntries.OrderByDescending(Key, StringComparer.CurrentCultureIgnoreCase)
             : visibleEntries.OrderBy(Key, StringComparer.CurrentCultureIgnoreCase);
         visibleEntries = ordered.ThenBy(e => e.Source, StringComparer.OrdinalIgnoreCase).ToList();
@@ -145,8 +151,8 @@ public partial class MainWindow
     void DisplayDetails()
     {
         Details.Visibility = showDetails && Rows.SelectedItem != null ? Visibility.Visible : Visibility.Collapsed;
-        ViewDetail.SetResourceReference(BackgroundProperty, showDetails ? "Soft" : "SurfaceElevated");
-        ViewDetail.SetResourceReference(BorderBrushProperty, showDetails ? "SelectionBorder" : "Line");
+        ViewDetail.SetResourceReference(BackgroundProperty, showDetails ? "Soft" : "Transparent");
+        if (!showDetails) ViewDetail.Background = Brushes.Transparent;
         ViewDetail.SetResourceReference(ForegroundProperty, showDetails ? "Accent" : "Muted");
     }
     void InspectTarget(object sender, RoutedEventArgs e)
@@ -188,40 +194,39 @@ public partial class MainWindow
         if (Rows.SelectedItem is not Entry item) return;
         try
         {
-            Clipboard.SetText(item.Source);
+            Clipboard.SetText(string.Join(Environment.NewLine,SelectedPaths()));
             int id = ++copyFeedbackId;
             CopyGlyph.Text = "\uE73E";
             CopyGlyph.SetResourceReference(ForegroundProperty, "SuccessFg");
-            CopyCaption.Text = "Ruta copiada";
+            CopyCaption.Text = Rows.SelectedItems.Count > 1 ? "Rutas copiadas" : "Ruta copiada";
             CopyCaption.SetResourceReference(ForegroundProperty, "SuccessFg");
             await Task.Delay(1500);
             if (copyFeedbackId == id)
             {
                 CopyGlyph.Text = "\uE8C8";
                 CopyGlyph.ClearValue(ForegroundProperty);
-                CopyCaption.Text = "Copiar ruta";
+                CopyCaption.Text = Rows.SelectedItems.Count > 1 ? "Copiar rutas" : "Copiar ruta";
                 CopyCaption.ClearValue(ForegroundProperty);
             }
         }
         catch (Exception err) { MessageBox.Show(this, err.Message); }
     }
 
-    static FrameworkElement IconFor(Entry entry, double width = 46, double height = 28)
+    static FrameworkElement IconFor(Entry entry, double width = 46, double height = 26)
     {
         var color = (Color)ColorConverter.ConvertFromString(entry.Color);
         var brush = new SolidColorBrush(color);
         brush.Freeze();
         var grid = new Grid { Width = width, Height = height };
-        grid.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = brush, Opacity = 0.15 });
-        grid.Children.Add(new Border { CornerRadius = new CornerRadius(6), BorderBrush = brush, BorderThickness = new Thickness(1), Opacity = 0.34 });
+        grid.Children.Add(new Border { CornerRadius = new CornerRadius(6), Background = brush, Opacity = 0.12 });
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(new Ellipse { Width = 5.5, Height = 5.5, Fill = brush, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center });
         var tag = new TextBlock
         {
             Text = entry.FileTag,
             FontFamily = new FontFamily("Cascadia Mono, JetBrains Mono, Consolas"),
-            FontSize = entry.FileTag.Length > 3 ? 9.5 : 10.5,
-            FontWeight = FontWeights.Bold,
+            FontSize = entry.FileTag.Length > 3 ? 9.5 : 10,
+            FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.NoWrap,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -235,6 +240,9 @@ public partial class MainWindow
     {
         reading?.Cancel();
         DisplayDetails();
+        Miniature.Source = null;
+        Miniature.Visibility = Visibility.Collapsed;
+        UpdatePackButton();
         if (Rows.SelectedItem is not Entry item || report == null) return;
         var snapshot = report;
         var pair = currentTab == 5 ? (From: item.Destination, To: item.Source) : (From: item.Source, To: item.Destination);
@@ -247,7 +255,8 @@ public partial class MainWindow
         CopyGlyph.ClearValue(ForegroundProperty);
         CopyCaption.Text = "Copiar ruta";
         CopyCaption.ClearValue(ForegroundProperty);
-        bool available = !(currentTab == 5 && item.AtRisk);
+        bool available = !(currentTab == 5 && item.AtRisk) && (currentTab != 10 || report.Inventory.ContainsKey(item.Source));
+        InspectMapButton.IsEnabled = available;
         RevealButton.IsEnabled = available;
         AnalyzeItem.IsEnabled = available && item.Source != target;
         DetailsType.Text = item.Kind.Length == 0 ? "Elemento local" : "Archivo " + item.Kind;
@@ -255,6 +264,8 @@ public partial class MainWindow
         DetailsRelation.Text = currentTab is 1 or 5 || currentTab == 0 && !indirect ? ShortPath(item.Destination) : item.Detail;
         DetailsRelation.ToolTip = item.Destination;
         Evidence.Visibility = Visibility.Collapsed;
+        if (Rows.SelectedItems.Count > 1) { DescribeSelection(snapshot); return; }
+        if (currentTab >= 8 || currentTab == 7) { DescribeFile(snapshot,item); return; }
         if (currentTab is not (0 or 1 or 5)) return;
         using var next = new CancellationTokenSource();
         reading = next;

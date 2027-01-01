@@ -10,6 +10,7 @@ class Program
     [STAThread]
     static void Main(string[] args)
     {
+        if (args.Contains("--compatibility")) { CompatibilityChecks.Run((ok,name) => { if (!ok) throw new Exception(name); Console.WriteLine("OK " + name); }); return; }
         if (args.Contains("--benchmark")) { CacheBenchmark.Run(); return; }
         if (args.Length >= 2 && args[0] == "--graph")
         {
@@ -51,7 +52,11 @@ class Program
         Check(File.ReadAllText(target) == "prueba", "objetivo intacto");
         try { Scanner.Run(target, dir, new CancellationToken(true)); throw new Exception("cancelación"); }
         catch (OperationCanceledException) { Check(true, "cancelación"); }
-        RepairChecks.Run(Check); FormatsTest.Run(Check); ReleaseChecks.Run(Check); SupportChecks.Run(Check); CatalogChecks.Run(Check); var app = new App();
+        RepairChecks.Run(Check); FormatsTest.Run(Check); ReleaseChecks.Run(Check); SupportChecks.Run(Check); CatalogChecks.Run(Check);
+        StorageChecks.Run(Check);
+        CompatibilityChecks.Run(Check);
+        CompatibilityEdges.Run(Check);
+        var app = new App();
         var win = new MainWindow(false);
         win.Width = 1160; win.Height = 766;
         win.ShowInTaskbar = false;
@@ -75,6 +80,19 @@ class Program
         Snapshot("obj/catalog.png", catalog);
         ((TextBox)catalog.FindName("Query")).Text = ".CSProj";
         Check(((ListBox)catalog.FindName("Groups")).Items.Count == 1, "búsqueda del catálogo de compatibilidad");
+        var lookup = (TextBox)catalog.FindName("Query");
+        lookup.Text = "portada.doc";
+        Check(((ListBox)catalog.FindName("Groups")).Items.Count == 1, "búsqueda exacta por nombre con extensión");
+        lookup.Text = "Dockerfile";
+        Check(((ListBox)catalog.FindName("Groups")).Items.Count == 1, "búsqueda por nombre especial");
+        void Press(string id) => ((Button)catalog.FindName(id)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        lookup.Text = ".lumen";
+        Press("ToggleProfiles");
+        Press("AssignReader");
+        Check(win.profiles.GetValueOrDefault(".lumen") == ".json", "asignar un lector personalizado en WPF");
+        Snapshot("obj/custom08.png",catalog);
+        Press("RemoveReader");
+        Check(win.profiles.Count == 0,"quitar lector personalizado en WPF");
         catalog.Close();
         ((Button)win.FindName("Demo")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -103,8 +121,8 @@ class Program
         try { ShareImage.Save(shot,demoReport); throw new Exception("Imagen sobrescrita"); }
         catch (IOException) { Check(true,"imagen protegida contra sobrescritura"); }
         var audit = Scanner.Run(demo,demo,default);
-        Check(audit.IsAudit && audit.Contents.Count == 10 && audit.Contents[0].Uses == 6 &&
-              audit.Unlinked == 8 && audit.Broken.Count == 1, "auditoría interna del proyecto, usos y recursos sin referencias");
+        Check(audit.IsAudit && audit.Contents.Count == 15 && audit.Contents[0].Uses == 6 &&
+              audit.Unlinked == 12 && audit.Broken.Count == 1, "auditoría interna del proyecto, usos y recursos sin referencias");
         void ActionButton(string name) => ((Button)win.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         ActionButton("ViewDetail");
         Check(!((Border)win.FindName("Details")).IsVisible, "ocultar detalles");
@@ -118,13 +136,57 @@ class Program
         query.Clear();
         Check(((ListBox)win.FindName("Rows")).Items.Count == 6, "limpiar filtro");
         void Click(string name) => ((Button)win.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        void WaitFor(Func<bool> condition)
+        {
+            timer.Restart();
+            while (!condition() && timer.ElapsedMilliseconds < 12000)
+            {
+                win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Thread.Sleep(12);
+            }
+        }
+        Click("Tab8");
+        Check(rows.Items.Count == 14 && ((Entry)rows.Items[0]).Kind == "PNG", "espacio ordenado por tamaño");
+        WaitFor(() => ((Image)win.FindName("Miniature")).Source != null);
+        Check(((Image)win.FindName("Miniature")).IsVisible, "miniatura local");
+        Snapshot("obj/espacio07.png");
+        Click("StorageAction");
+        Check(rows.Items.Count == 11, "filtro de espacio sin referencias");
+        Click("StorageAction");
+        var legend = (WrapPanel)win.FindName("SizeFilters");
+        ((Button)legend.Children[1]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(rows.Items.Count == 5, "filtro interactivo de imágenes");
+        Click("Tab9");
+        WaitFor(() => ((ProgressBar)win.FindName("CopyProgress")).Visibility == Visibility.Collapsed);
+        Check(rows.Items.Count == 5 && rows.Items.Cast<Entry>().Count(i => i.BadgeText == "En uso") == 2, "duplicados ordenados por grupo y uso");
+        Snapshot("obj/duplicados07.png");
+        Click("StorageAction");
+        Check(rows.Items.Count == 3 && rows.Items.Cast<Entry>().All(i => i.BadgeText == "Revisar"), "mostrar solo copias para revisión");
+        rows.SelectAll();
+        Check(((TextBlock)win.FindName("DetailsName")).Text.Contains("3 rutas") && ((Button)win.FindName("PackButton")).IsEnabled, "selección múltiple y paquete");
+        Click("StorageAction");
+        Click("Theme");
+        Snapshot("obj/dark07.png");
+        Click("Theme");
+        var plan = PackPlan.Build(demoReport, [Path.Combine(demo,"Portada.html")]);
+        var packWindow = new PackWindow(win,plan) { ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -9000, Top = -9000 };
+        packWindow.Show();
+        Snapshot("obj/pack07.png", packWindow);
+        Check(((ListBox)packWindow.FindName("Files")).Items.Count == 3, "vista previa ZIP con selección y dos dependencias");
+        ((Button)packWindow.FindName("Toggle")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Check(!((Button)packWindow.FindName("SaveButton")).IsEnabled, "impedir guardar un ZIP vacío");
+        packWindow.Close();
+        Click("Tab10");
+        Check(rows.Items.Count == 0 && ((TextBlock)win.FindName("StorageTitle")).Text.Contains("Primer"), "primer análisis antes de comparar");
         Click("Tab5");
+        Check(((Button)win.FindName("PackButton")).IsEnabled && ((Button)win.FindName("PackButton")).Content.ToString().Contains("del archivo"),
+            "empaquetar el archivo analizado aunque no tenga recursos");
         Check(((ListBox)win.FindName("Rows")).Items.Count == 0, "salientes vacíos en la demo");
         query.Text = "no-existe";
         query.Clear();
         Check(((TextBlock)win.FindName("Hint")).Text.Contains("salientes"), "el estado vacío se restaura al limpiar el filtro");
         Click("Omitted");
-        Check(((ListBox)win.FindName("Formats")).Items.Count == 8, "cobertura interactiva de ocho formatos en la demo");
+        Check(((ListBox)win.FindName("Formats")).Items.Count == 9, "cobertura interactiva de nueve formatos en la demo");
         Snapshot("obj/coverage05.png");
         Click("Tab1");
         Check(((ListBox)win.FindName("Rows")).Items.Count == 1, "enlace roto de la demo");
@@ -189,6 +251,9 @@ class Program
             win.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             Thread.Sleep(10);
         }
+        Click("Tab10");
+        Check(rows.Items.Count == 66 && rows.Items.Cast<Entry>().All(i => i.BadgeText == "Nuevo"), "comparación WPF tras repetir análisis");
+        Snapshot("obj/cambios07.png");
         Click("Tab0");
         Click("SwitchDepth");
         Check(((ListBox)win.FindName("Rows")).Items.Count == 1, "cambiar a vista indirecta en WPF");

@@ -28,7 +28,10 @@ public sealed class RepairPlan
         Count = count;
         CopyPath = copyPath;
     }
-    public static bool Supports(string path) => Path.GetExtension(path).ToLowerInvariant() is ".htm" or ".html" or ".md" or ".css";
+    public static bool Supports(string path) => Path.GetExtension(path).ToLowerInvariant() is
+        ".htm" or ".html" or ".xhtml" or ".vue" or ".svelte" or ".astro" or
+        ".md" or ".markdown" or ".mdown" or ".mdx" or ".qmd" or ".rmd" or
+        ".css" or ".scss" or ".sass" or ".less";
 
     static void CheckPaths(string source, string missing, string replacement)
     {
@@ -61,17 +64,19 @@ public sealed class RepairPlan
         string relative = Path.GetRelativePath(folder, replacement);
         string encoded = Path.IsPathRooted(relative) ? new Uri(replacement).AbsoluteUri :
             string.Join("/", relative.Split('\\').Select(Uri.EscapeDataString));
-        string ext = Path.GetExtension(source).ToLowerInvariant();
+        string originalExt = Path.GetExtension(source).ToLowerInvariant();
+        string ext = Readers.TextMode(originalExt);
         if (ext is ".htm" or ".html" && text.Contains("<base", StringComparison.OrdinalIgnoreCase))
             throw new IOException("El HTML define una ruta base. Actualiza el enlace manualmente.");
         var parts = new List<(int Start, int Length, string Before, string After)>();
         foreach (var link in Readers.TextLinks(ext, text))
         {
+            if (!Readers.StaticLink(originalExt,link.Decoded)) continue;
             if (!string.Equals(Scanner.Resolve(source, link.Decoded), missing, StringComparison.OrdinalIgnoreCase)) continue;
             string prior = text.Substring(link.Start, link.Length);
             int at = prior.IndexOfAny(['?', '#']);
             string after = encoded + (at < 0 ? "" : prior[at..]);
-            if (!string.Equals(Scanner.Resolve(source, after), replacement, StringComparison.OrdinalIgnoreCase))
+            if (!Readers.StaticLink(originalExt,after) || !string.Equals(Scanner.Resolve(source, after), replacement, StringComparison.OrdinalIgnoreCase))
                 throw new IOException("No se pudo validar la ruta corregida.");
             parts.Add((link.Start, link.Length, prior, after));
             if (parts.Count > 1024 || (long)parts.Count * encoded.Length > 8388608)

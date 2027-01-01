@@ -28,12 +28,12 @@ internal static class StructuredReaders
         @"\\(?:includegraphics|input|include|includepdf|lstinputlisting|bibliography|addbibresource)\*?\s*(?:\[[^\]\r\n]*\]\s*)?\{([^{}\r\n]+)\}",
         RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(500));
 
-    public static IEnumerable<string> Read(string path)
+    public static IEnumerable<string> Read(string path, string? mode = null)
     {
-        string ext = Path.GetExtension(path).ToLowerInvariant();
+        string ext = mode ?? Path.GetExtension(path).ToLowerInvariant();
         using var file = File.OpenRead(path);
         if (file.Length > Limit) throw new InvalidDataException("Documento de texto superior a 8 MiB.");
-        if (XmlFiles.Contains(ext))
+        if (XmlFiles.Contains(ext) || ExtendedCatalog.Family(ext) == "xml")
         {
             foreach (string link in ReadXml(file, ext)) yield return link;
             yield break;
@@ -121,7 +121,7 @@ internal static class StructuredReaders
         }
         if (!quoted) yield return line[start..];
     }
-    static string? Local(string raw, bool requireSeparator = false)
+    internal static string? Local(string raw, bool requireSeparator = false)
     {
         string s = raw.Trim().Trim('"', '\'');
         if (s.Length == 0 || s.Length > 32767 || s[0] is '#' or '/' || s.StartsWith(@"\\") ||
@@ -148,7 +148,7 @@ internal static class StructuredReaders
         else if (field && value.ValueKind == JsonValueKind.String && Local(value.GetString()!) is string path)
             yield return path;
     }
-    static IEnumerable<string> ReadXml(Stream file, string ext)
+    internal static IEnumerable<string> ReadXml(Stream file, string ext)
     {
         using var xml = XmlReader.Create(file, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = Limit });
@@ -157,7 +157,9 @@ internal static class StructuredReaders
             if (xml.NodeType != XmlNodeType.Element) continue;
             string tag = xml.LocalName;
             if ((ext == ".qrc" && tag == "file") || (ext == ".ui" && tag is "pixmap" or "normaloff") ||
-                tag is "HintPath" or "ApplicationIcon" or "AssemblyOriginatorKeyFile" or "ApplicationManifest")
+                tag is "HintPath" or "ApplicationIcon" or "AssemblyOriginatorKeyFile" or "ApplicationManifest" or "FilePath"
+                || (ext == ".appxmanifest" && tag == "Logo") || (ext == ".eww" && tag == "path")
+                || (ext == ".ewp" && tag == "name") || (ext == ".project" && tag == "location"))
             {
                 if (!xml.IsEmptyElement && Local(xml.ReadString()) is string textLink) yield return textLink;
                 continue;
@@ -175,6 +177,13 @@ internal static class StructuredReaders
                 string name = xml.LocalName;
                 if (name is "href" or "src" or "Source" or "ImageSource" or "Icon" or "file" or "schemaLocation"
                     or "configSource" or "Include" or "Project" or "location" || (ext == ".slnx" && name == "Path")
+                    || name is "RelativePath" or "FileName" or "fileref" or "codebase"
+                    || (name == "filename" && tag is "Unit" or "Project" or "Depends")
+                    || (tag == "Filename" && name == "Value")
+                    || (tag is "File" or "Project" or "Asset" && name == "Path")
+                    || (ext == ".cproject" && tag == "entry" && name == "name" && xml.Value.Contains('/'))
+                    || (ext == ".tei" && tag == "graphic" && name == "url")
+                    || (ext == ".appinstaller" && name == "Uri")
                     || (ext == ".manifest" && tag == "file" && name == "name"))
                 {
                     if (tag is "PackageReference" or "Reference" or "PackageVersion" or "FrameworkReference") continue;

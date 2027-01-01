@@ -65,6 +65,21 @@ public static class ReportWriter
         Table("Contenido de la carpeta", "Archivo", "Referencias", report.Contents.Select(m => (Short(m.Source), m.Detail)));
         Table("Enlaces rotos en el análisis", "Origen", "Falta", report.Broken.Select(m => (Short(m.Source), Short(m.Destination))));
         Table("Avisos", "Elemento", "Detalle", report.Warnings.Select(m => (Short(m.Source), m.Detail + (m.Destination.Length > 0 ? " " + Short(m.Destination) : ""))));
+        Table($"Espacio · {Storage.Size(report.TotalBytes)} en total · {Storage.Size(report.UnusedBytes)} sin referencias detectadas",
+            "Tipo", "Tamaño lógico", report.Sizes.Select(f => (f.Category, $"{Storage.Size(f.Bytes)} en {f.Count:N0} archivos")));
+        if (report.Duplicates is DuplicateResult copies)
+        {
+            page.WriteLine($"<p>Copias para revisar: {copies.ExtraCopies:N0} · {Storage.Size(copies.ReviewBytes)}. Los tamaños no garantizan espacio recuperable.</p>");
+            Table("Duplicados verificados", "Archivo", "Uso", copies.Groups.SelectMany(g => g.Copies.Select(c =>
+                (Short(c.Path), $"Grupo {g.Number:00} · {Storage.Size(g.Length)} · " + (c.Uses > 0 ? $"En uso por {c.Uses:N0}" : c.Review ? "Revisar" : "Conservar")))));
+            Table("Archivos sin comparar", "Archivo", "Estado", copies.Skipped.Select(p => (Short(p),"No verificado")));
+        }
+        if (report.Delta is Changes delta)
+        {
+            page.WriteLine($"<p>Enlaces rotos nuevos: {delta.NewBroken:N0} · Ya no detectados: {delta.GoneBroken:N0}</p>");
+            Table("Cambios desde el análisis anterior", "Archivo", "Cambio", delta.Files.Select(f =>
+                (Short(f.Path), $"{f.Status} · {Storage.Size(f.Before)} → {Storage.Size(f.Length)}")));
+        }
         Table("Cobertura", "Formato", "Estado", report.Coverage.Values.OrderByDescending(f => f.Total).Select(f => (f.Extension, f.Status)));
         page.WriteLine("</body></html>");
     }

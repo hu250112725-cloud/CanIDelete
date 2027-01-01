@@ -37,6 +37,7 @@ static class CatalogChecks
 
         foreach (var ext in FormatCatalog.Extensions)
         {
+            if (ExtendedCatalog.Family(ext) != null) continue;
             switch (ext)
             {
                 case ".pdf":
@@ -60,7 +61,17 @@ static class CatalogChecks
                 case ".usda": Add(ext, "#usda 1.0\nasset inputs:file = @art/asset.png@"); break;
                 case ".atlas": Add(ext, "art/asset.png\nsize: 123,123"); break;
                 case ".fnt": Add(ext, "page id=0 file=\"art/asset.png\""); break;
-                case ".c" or ".cc" or ".cpp" or ".cxx" or ".h" or ".hpp" or ".hxx" or ".inl" or ".ino" or ".cu" or ".cuh"
+                case ".java" or ".kt" or ".kts": Add(ext, "File(\"art/asset.png\")"); break;
+                case ".cs" or ".csx" or ".fs" or ".fsx" or ".vb":
+                    Add(ext, "File.ReadAllBytes(\"art/asset.png\")"); break;
+                case ".vbs": Add(ext, "fso.OpenTextFile(\"art/asset.png\", 1)"); break;
+                case ".ps1" or ".psm1" or ".psd1":
+                    Add(ext, "Get-Content \"$PSScriptRoot/art/asset.png\""); break;
+                case ".go": Add(ext, "//go:embed art/asset.png"); break;
+                case ".rs": Add(ext, "include_bytes!(\"art/asset.png\")"); break;
+                case ".zig": Add(ext, "@embedFile(\"art/asset.png\")"); break;
+                case ".dart": Add(ext, "import 'art/asset.png';"); break;
+                case ".hh" or ".c" or ".cc" or ".cpp" or ".cxx" or ".h" or ".hpp" or ".hxx" or ".inl" or ".ino" or ".cu" or ".cuh"
                     or ".glsl" or ".hlsl" or ".hlsli" or ".vert" or ".frag" or ".shader":
                     Add(ext, "#include \"art/asset.png\"\n#include <stdio.h>\n// #include \"absent.png\""); break;
                 case ".py" or ".pyw": Add(ext, "with open('art/asset.png', 'rb') as f:\n    pass\n# open('absent.png')\nopen(f'{var}/unknown.png')"); break;
@@ -142,7 +153,7 @@ static class CatalogChecks
         foreach (var broken in r.Broken) Console.WriteLine(broken);
         foreach (var ext in expected)
             check(r.Matches.Any(m => m.Source == source(ext)), "referencia local con " + ext);
-        check(expected.Count + 21 == FormatCatalog.Extensions.Count && FormatCatalog.Extensions.Distinct().Count() == FormatCatalog.Extensions.Count, "catálogo completo sin duplicados");
+        check(expected.Count + 21 == FormatCatalog.BaseGroups.Sum(g => g.Extensions.Split(' ').Length) && FormatCatalog.Extensions.Distinct().Count() == FormatCatalog.Extensions.Count, "catálogo completo sin duplicados");
         check(r.Broken.Count == 0 && r.Warnings.Count == 0 && r.SourceCount == expected.Count, "muestras sin falsos enlaces rotos ni avisos");
         var scope = Directory.CreateDirectory(p("project")).FullName;
         File.WriteAllText(p(@"project\demo.cue"), "FILE \"asset.wav\" WAVE");

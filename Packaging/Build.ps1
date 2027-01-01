@@ -1,4 +1,4 @@
-﻿# Run from the repository root in PowerShell 7 on Windows.
+# Run from the repository root in PowerShell 7 on Windows.
 param([string] $SigningThumbprint,[string] $TimestampServer)
 $ErrorActionPreference='Stop'
 function Set-ReleaseSignature([string] $file) {
@@ -45,13 +45,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 '@
-$rtf='{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\f0\fs20 CanIDelete 0.6.0\par Instala la aplicaci\''f3n para el usuario actual y agrega Analizar con CanIDelete al men\''fa contextual de archivos y carpetas.\par\par '+($notice -replace '\r?\n','\par ')+'\par\par '+($license -replace '\r?\n','\par ')+'}'
+$rtf='{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\f0\fs20 CanIDelete 0.8.0\par Instala la aplicaci\''f3n para el usuario actual y agrega Analizar con CanIDelete al men\''fa contextual de archivos y carpetas.\par\par '+($notice -replace '\r?\n','\par ')+'\par\par '+($license -replace '\r?\n','\par ')+'}'
 Set-Content -Encoding ascii obj/License.rtf $rtf
 @($notice,$license,"PdfPig 0.1.16 - https://github.com/UglyToad/PdfPig","Copyright PdfPig contributors. Apache License, Version 2.0.",(Get-Content Packaging/Apache-2.0.txt -Raw),"ZstdSharp.Port 0.8.8 - https://github.com/oleg-st/ZstdSharp","Copyright Oleg Stepanischev 2026",$zstdMit, (Get-Content "$nuget/microsoft.netcore.app.runtime.win-x64/$version/LICENSE.TXT" -Raw), (Get-Content "$nuget/microsoft.windowsdesktop.app.runtime.win-x64/$version/LICENSE" -Raw), (Get-Content "$nuget/microsoft.netcore.app.runtime.win-x64/$version/THIRD-PARTY-NOTICES.TXT" -Raw)) | Set-Content -Encoding utf8 dist/win-x64/NOTICE.txt
-obj/tools/wix build Packaging/CanIDelete.wxs -arch x64 -ext WixToolset.UI.wixext -culture es-ES -intermediateFolder obj/installer -pdbtype none -o dist/CanIDelete-0.6.0-x64.msi
-Set-ReleaseSignature 'dist/CanIDelete-0.6.0-x64.msi'
+obj/tools/wix build Packaging/CanIDelete.wxs -arch x64 -ext WixToolset.UI.wixext -culture es-ES -intermediateFolder obj/installer -pdbtype none -o dist/CanIDelete-0.8.0-x64.msi
+Set-ReleaseSignature 'dist/CanIDelete-0.8.0-x64.msi'
 Copy-Item dist/win-x64/CanIDelete.exe "dist/CanIDelete-$expected.exe" -Force
 Copy-Item dist/win-x64/NOTICE.txt dist/NOTICE.txt -Force
-Compress-Archive -LiteralPath dist/win-x64/CanIDelete.exe,dist/win-x64/NOTICE.txt -DestinationPath dist/CanIDelete-0.6.0-portable.zip -Force
-Get-FileHash -Algorithm SHA256 -LiteralPath dist/CanIDelete-0.6.0-x64.msi,dist/CanIDelete-0.6.0-portable.zip |
+Compress-Archive -LiteralPath dist/win-x64/CanIDelete.exe,dist/win-x64/NOTICE.txt -DestinationPath dist/CanIDelete-0.8.0-portable.zip -Force
+Get-FileHash -Algorithm SHA256 -LiteralPath dist/CanIDelete-0.8.0-x64.msi,dist/CanIDelete-0.8.0-portable.zip |
     ForEach-Object { "$($_.Hash.ToLowerInvariant())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content -Encoding ascii dist/SHA256SUMS.txt

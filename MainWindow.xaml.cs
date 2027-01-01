@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     public MainWindow(bool rememberTheme)
     {
         this.rememberTheme = rememberTheme;
+        if (rememberTheme) profiles = ReaderProfiles.Load(ProfileFile);
         InitializeComponent();
         if (rememberTheme)
         {
@@ -52,7 +53,7 @@ public partial class MainWindow : Window
             ApplyBackdropBrush();
         };
         ApplyTheme();
-        Closed += (_, _) => { current?.Cancel(); reading?.Cancel(); };
+        Closed += (_, _) => { current?.Cancel(); reading?.Cancel(); duplicateJob?.Cancel(); packJob?.Cancel(); };
         var args = Environment.GetCommandLineArgs();
         if (args.Length is 3 or 4 && args[1] == "--graph" && Path.IsPathFullyQualified(args[2]) && Scanner.Probe(args[2]) == true)
         {
@@ -61,7 +62,10 @@ public partial class MainWindow : Window
             if (Scan.IsEnabled)
                 Loaded += (_, _) => { graphOnStart = true; Start(Scan, new RoutedEventArgs()); };
         }
+        else if (args.Length == 2 && args[1] == "--demo")
+            Loaded += (_, _) => { requestedTab = 9; Example(this, new RoutedEventArgs()); };
         else if (args.Length > 1 && Path.Exists(args[1])) SelectTarget(args[1]);
+        else Loaded += (_, _) => MaybeShowOnboarding();
     }
 
     void MinimizeWin(object s, RoutedEventArgs e) => WindowState = WindowState.Minimized;
@@ -77,9 +81,9 @@ public partial class MainWindow : Window
     void SetDropVisual(bool active)
     {
         if (target != "" || !Empty.IsVisible) return;
-        DropZone.SetResourceReference(BackgroundProperty, active ? "Soft" : "SurfaceElevated");
-        DropDashed.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, active ? "Accent" : "BorderStrong");
-        DropDashed.StrokeDashArray = active ? null : [5, 4];
+        DropZone.SetResourceReference(BackgroundProperty, active ? "Soft" : "Paper");
+        DropDashed.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        DropDashed.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "Accent");
         if (SystemParameters.ClientAreaAnimation)
         {
             var anim = new DoubleAnimation(active ? 1.015 : 1.0, TimeSpan.FromMilliseconds(140))
@@ -109,6 +113,7 @@ public partial class MainWindow : Window
         CloseRepair();
         root = path;
         ResetWorkspace();
+        Summary.ToolTip = null;
         Scope.Text = root == demoRoot ? "Proyecto de ejemplo" : root.Length == 0 ? "Elige otra carpeta para buscar." : Compact(root);
         Scope.ToolTip = root;
         Scan.IsEnabled = target != "" && root != "";
@@ -178,6 +183,13 @@ public partial class MainWindow : Window
             var library = Directory.CreateDirectory(Path.Combine(dir, "Documentos")).FullName;
             File.WriteAllText(Path.Combine(library, "anexo.txt"), "Anexo de la guía.");
             File.WriteAllText(Path.Combine(library, "anexo (1).txt"), "Otra versión del anexo.");
+            var copies = Directory.CreateDirectory(Path.Combine(dir, "Copias")).FullName;
+            File.Copy(logo, Path.Combine(copies, "marca anterior.svg"));
+            File.Copy(logo, Path.Combine(copies, "logo final.svg"));
+            var cover = Path.Combine(dir,"Portada.png");
+            DemoCover(cover);
+            File.Copy(cover, Path.Combine(copies, "Portada (1).png"));
+            File.WriteAllText(Path.Combine(dir, "Presentación.md"), "![Portada](./Portada.png)");
             demoRoot = dir;
             SelectTarget(logo);
             TargetHelp.Text = "Recurso del proyecto de ejemplo";
@@ -188,7 +200,9 @@ public partial class MainWindow : Window
     async void Start(object s, RoutedEventArgs e)
     {
         if (current != null) { current.Cancel(); Scan.Content = "Cancelando…"; return; }
-        int initialTab = graphOnStart ? 2 : report != null ? currentTab : 0;
+        var previous = report;
+        int initialTab = requestedTab ?? (graphOnStart ? 2 : report != null ? currentTab : 0);
+        requestedTab = null;
         var timer = System.Diagnostics.Stopwatch.StartNew();
         graphOnStart = false;
         SetRoot(root);
@@ -196,7 +210,7 @@ public partial class MainWindow : Window
         current = cts;
         var cache = FastScan.IsChecked == true ? session : null;
         if (cache == null) session.Clear();
-        ReviewProject.IsEnabled = RootButton.IsEnabled = Intro.IsEnabled = Demo.IsEnabled = Inputs.IsEnabled = FastScan.IsEnabled = false;
+        FindCopies.IsEnabled = ReviewProject.IsEnabled = RootButton.IsEnabled = Intro.IsEnabled = Demo.IsEnabled = Inputs.IsEnabled = FastScan.IsEnabled = false;
         Scan.Content = "Cancelar";
         Headline.Text = "Buscando referencias…";
         Summary.Text = "Leyendo documentos locales";
@@ -205,7 +219,12 @@ public partial class MainWindow : Window
         var progress = new Progress<string>(x => { if (current == cts) Summary.Text = x; });
         try
         {
-            report = await Task.Run(() => Scanner.Run(target, root, cts.Token, progress, cache));
+            report = await Task.Run(() =>
+            {
+                var next = Scanner.Run(target, root, cts.Token, progress, cache, profiles);
+                if (previous != null) next.Delta = next.Compare(previous, cts.Token);
+                return next;
+            });
             cts.Token.ThrowIfCancellationRequested();
             Actions.Visibility = ExportButton.Visibility = Visibility.Visible;
             Overview(report, timer.Elapsed);
@@ -213,6 +232,16 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            if (previous != null && ex is OperationCanceledException)
+            {
+                report = previous;
+                Actions.Visibility = ExportButton.Visibility = Visibility.Visible;
+                Overview(previous,timer.Elapsed);
+                if (previous.Duplicates != null) Badge9.Text = previous.Duplicates.Groups.Count.ToString("N0");
+                Render(initialTab);
+                Timing.Text = "Actualización cancelada. Se conserva el análisis anterior.";
+                return;
+            }
             report = null;
             Status(true);
             Headline.Text = ex is OperationCanceledException ? "Análisis cancelado" : "No se completó el análisis";
@@ -222,7 +251,7 @@ public partial class MainWindow : Window
         {
             current = null;
             Busy.Visibility = Visibility.Collapsed;
-            ReviewProject.IsEnabled = RootButton.IsEnabled = Intro.IsEnabled = Demo.IsEnabled = Inputs.IsEnabled = FastScan.IsEnabled = true;
+            FindCopies.IsEnabled = ReviewProject.IsEnabled = RootButton.IsEnabled = Intro.IsEnabled = Demo.IsEnabled = Inputs.IsEnabled = FastScan.IsEnabled = true;
             Scan.Content = report == null ? "Analizar" : "Volver a analizar";
         }
     }

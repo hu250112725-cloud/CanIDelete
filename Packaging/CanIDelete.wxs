@@ -1,5 +1,5 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="CanIDelete" Language="1034" Version="0.6.0" Manufacturer="CanIDelete" UpgradeCode="8220FCDC-3C81-4424-ADE0-AF08CED4FE09" Scope="perUser" Compressed="yes">
+  <Package Name="CanIDelete" Language="1034" Version="0.8.0" Manufacturer="CanIDelete" UpgradeCode="8220FCDC-3C81-4424-ADE0-AF08CED4FE09" Scope="perUser" Compressed="yes">
     <MajorUpgrade DowngradeErrorMessage="Ya tienes una versión más reciente de CanIDelete."/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="none"/>
     <Icon Id="Shield.ico" SourceFile="shield.ico"/>

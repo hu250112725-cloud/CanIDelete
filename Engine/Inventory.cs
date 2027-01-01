@@ -13,8 +13,10 @@ public sealed class FormatCoverage
     public int Partial { get; internal set; }
     public int Skipped { get; internal set; }
     public int Failed { get; internal set; }
-    public string Detail => Extension switch
+    internal string? Profile { get; set; }
+    public string Detail => Profile != null ? "Lector personalizado · " + Profile : Extension switch
     {
+        _ when ExtendedCatalog.Family(Extension) != null => ExtendedCatalog.Title(Extension),
         ".glb" or ".gltf" => "Imágenes y búferes externos",
         ".obj" or ".mtl" => "Materiales y mapas de texturas",
         ".tscn" or ".tres" or ".gd" => "Recursos de Godot y cargas literales",
@@ -22,13 +24,14 @@ public sealed class FormatCoverage
         ".psd" or ".psb" => "Objetos vinculados en Photoshop",
         ".prproj" => "Rutas de medios en Premiere",
         ".html" or ".htm" => "src, href, carteles de vídeo y objetos",
+        ".tsx" => "Módulos de TypeScript o imágenes de Tiled XML",
         ".svg" => "Atributos href y url()",
         ".css" => "url() y reglas @import",
         ".md" or ".markdown" => "Enlaces y definiciones de Markdown",
         ".lnk" or ".url" => "Destinos locales de accesos directos",
         ".webmanifest" => "Iconos, capturas y accesos directos",
         _ when WebAssets.Supports(Extension) => "Importaciones y rutas literales con extensión",
-        _ when Extension == ".pdf" || StudioReaders.Supports(Extension) || SourceReaders.Supports(Extension)
+        _ when Extension == ".pdf" || StudioReaders.Supports(Extension) || SourceReaders.Supports(Extension) || ExtraReaders.Supports(Extension)
             || GeoReaders.Supports(Extension) => FormatCatalog.Category(Extension),
         _ when StructuredReaders.Supports(Extension) || LibraryReaders.Supports(Extension) ||
             PublishingReaders.Supports(Extension) || Readers.IsTemplate(Extension) => FormatCatalog.Category(Extension),
@@ -82,6 +85,11 @@ public sealed partial class Report
             // Preserve both forms for move simulation, count a document/destination pair only once here.
             if (!sent.Add(e.Source + "\0" + e.Destination)) continue;
             var from = Contains(e.Source);
+            if (e.Exists == true && Inventory.ContainsKey(e.Destination) && !e.Source.Equals(e.Destination, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!Users.TryGetValue(e.Destination, out var users)) Users[e.Destination] = users = [];
+                users.Add(e.Source);
+            }
             if (SourceCount > 0 && !from && e.Exists == true && !Contains(e.Destination))
             {
                 if (!parents.TryGetValue(e.Destination, out var sources)) parents[e.Destination] = sources = [];
@@ -111,6 +119,7 @@ public sealed partial class Report
             Contents.Add(new(file, "", detail) { AtRisk = external > 0, Uses = local + external });
         }
         files.Clear();
+        Summarize();
         // Breadth-first from all direct users. A cycle or multiple routes must not duplicate a file.
         var queue = new Queue<(string File, int Depth)>();
         var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

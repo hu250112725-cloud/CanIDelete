@@ -39,20 +39,22 @@ public static class Readers
         return ReadText(path, ext);
     }
 
+    internal static string TextMode(string ext) => ext switch
+    {
+        ".markdown" or ".mdx" or ".mdown" or ".qmd" or ".rmd" => ".md",
+        ".scss" or ".sass" or ".less" => ".css",
+        _ when IsTemplate(ext) => ".html",
+        _ => ext
+    };
+
+    internal static bool StaticLink(string ext, string link) => !IsTemplate(ext) ||
+        (link.IndexOfAny(['{', '}', '$', '<', '>', '@']) < 0 && !link.StartsWith('~') &&
+         (TextMode(ext) != ".css" || Path.HasExtension(link)));
+
     static IEnumerable<string> Template(string path, string ext)
     {
-        var mode = ext switch
-        {
-            ".scss" or ".sass" or ".less" => ".css",
-            ".mdx" or ".mdown" or ".qmd" or ".rmd" => ".md",
-            _ => ".html"
-        };
-        foreach (var link in ReadText(path, mode))
-        {
-            if (link.IndexOfAny(['{', '}', '$', '<', '>', '@']) >= 0 || link.StartsWith('~')) continue;
-            if (mode == ".css" && !Path.HasExtension(link)) continue;
-            yield return link;
-        }
+        foreach (var link in ReadText(path, TextMode(ext)))
+            if (StaticLink(ext,link)) yield return link;
     }
 
     private static IEnumerable<string> ReadText(string path, string ext)
@@ -133,7 +135,24 @@ public static class Readers
                 }
     }
 
-    // Read start-tag attributes only. JavaScript assignments, comments and text aren't HTML links.
+    // Preserve URL positions in srcset. A data URI can contain a comma in the URL itself.
+    static IEnumerable<TextLink> Sources(string text,int start,int end)
+    {
+        int i = start;
+        while (i < end)
+        {
+            while (i < end && (char.IsWhiteSpace(text[i]) || text[i] == ',')) i++;
+            int first = i;
+            while (i < end && !char.IsWhiteSpace(text[i])) i++;
+            int last = i;
+            while (last > first && text[last-1] == ',') last--;
+            if (last > first && !text.AsSpan(first,last-first).StartsWith("data:",StringComparison.OrdinalIgnoreCase))
+                yield return new(first,last-first,WebUtility.HtmlDecode(text[first..last]));
+            if (last == i) while (i < end && text[i] != ',') i++;
+        }
+    }
+
+    // JavaScript assignments, comments and arbitrary text aren't HTML links.
     // Positions are retained so repair previews can modify the original URL without serializing the page.
     static IEnumerable<TextLink> HtmlLinks(string html)
     {
@@ -179,17 +198,27 @@ public static class Readers
                     || (tag == "video" && name.Equals("poster", StringComparison.OrdinalIgnoreCase))
                     || (tag == "object" && name.Equals("data", StringComparison.OrdinalIgnoreCase)))
                     yield return new(start, i - start, WebUtility.HtmlDecode(html[start..i]).Trim());
+                else if ((tag is "img" or "source" && name.Equals("srcset",StringComparison.OrdinalIgnoreCase))
+                    || (tag == "link" && name.Equals("imagesrcset",StringComparison.OrdinalIgnoreCase)))
+                    foreach (var link in Sources(html,start,i)) yield return link;
+                else if (name.Equals("style",StringComparison.OrdinalIgnoreCase))
+                    foreach (var link in TextLinks(".css",html[start..i]))
+                        yield return new(start + link.Start,link.Length,WebUtility.HtmlDecode(link.Decoded));
                 if (quote != '\0') i++;
             }
             if (tag is "script" or "style" or "textarea" or "title" or "xmp" or "iframe")
             {
                 string close = "</" + tag;
+                int content = i;
                 do
                 {
                     int end = html.IndexOf(close, i, StringComparison.OrdinalIgnoreCase);
                     if (end < 0) yield break;
                     i = end + close.Length;
                 } while (i < html.Length && html[i] != '>' && !char.IsWhiteSpace(html[i]));
+                if (tag == "style")
+                    foreach (var link in TextLinks(".css",html[content..(i-close.Length)]))
+                        yield return new(content + link.Start,link.Length,link.Decoded);
                 int gt = html.IndexOf('>', i);
                 if (gt < 0) yield break;
                 i = gt + 1;
@@ -197,7 +226,7 @@ public static class Readers
         }
     }
 
-    private static string LoadText(string path)
+    internal static string LoadText(string path)
     {
         using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (fs.Length > Max) throw new InvalidDataException("Texto superior a 8 MiB.");
@@ -205,7 +234,7 @@ public static class Readers
         return sr.ReadToEnd();
     }
 
-    private static IEnumerable<string> ReadOffice(string path, bool odf)
+    internal static IEnumerable<string> ReadOffice(string path, bool odf)
     {
         var found = new List<string>();
         if (new FileInfo(path).Length > 512L * 1024 * 1024) throw new InvalidDataException("Documento superior a 512 MiB.");

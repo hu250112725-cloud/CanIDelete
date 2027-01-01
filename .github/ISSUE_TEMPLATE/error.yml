@@ -1,0 +1,37 @@
+name: Informar de un problema
+description: Enlaces incorrectos, resultados inesperados o problemas de interfaz.
+title: "[Problema] "
+body:
+  - type: markdown
+    attributes:
+      value: Evita rutas personales, archivos privados e informes HTML o JSON. Si puedes, reproduce el error con el proyecto de ejemplo.
+  - type: input
+    attributes:
+      label: Versiones de CanIDelete y Windows
+      placeholder: "0.7.0 portátil, Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Área
+      options:
+        - Referencias o simulación
+        - Duplicados o espacio
+        - Comparación de análisis
+        - Reconexión en copia
+        - Paquete ZIP
+        - Instalación
+        - Interfaz u otro problema
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Pasos para repetir el problema
+      description: Incluye la estructura de carpetas con nombres ficticios y si tenías activada la caché.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Qué esperabas y qué ocurrió
+    validations:
+      required: true

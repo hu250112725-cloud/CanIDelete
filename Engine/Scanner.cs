@@ -17,6 +17,7 @@ public sealed partial record Entry(string Source, string Destination, string Det
 public sealed record Edge(string Source, string Destination, [property: System.Text.Json.Serialization.JsonIgnore] string Raw, bool? Exists)
 {
     [System.Text.Json.Serialization.JsonIgnore] public string? GodotRoot { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public string? UnityScope { get; init; }
 }
 public sealed record Impact(string Source, string Destination, string After, bool AtRisk, string Detail);
 public sealed partial class Report
@@ -72,7 +73,15 @@ public sealed partial class Report
             }
             string expected = to ? Move(edge.Destination) : edge.Destination;
             string? resolved;
-            if (!from) resolved = edge.Destination;
+            if (edge.UnityScope is string scope)
+            {
+                string movedScope = Contains(scope) ? Move(scope) : scope;
+                bool metaPair = edge.Destination.Equals(edge.Source + ".meta", StringComparison.OrdinalIgnoreCase);
+                bool together = metaPair ? from == to : !to || Contains(edge.Destination + ".meta");
+                resolved = together && Scanner.Inside(expected,movedScope) &&
+                    Scanner.Inside(from ? Move(edge.Source) : edge.Source,movedScope) ? expected : null;
+            }
+            else if (!from) resolved = edge.Destination;
             else if (edge.GodotRoot is string project)
             {
                 string movedRoot = Contains(project) ? Move(project) : project;
@@ -99,7 +108,7 @@ public static class Scanner
         var s = raw.Trim();
         string ext = Path.GetExtension(source).ToLowerInvariant();
         if (s.Length == 0 || s.StartsWith("//") || s.StartsWith(@"\\") || s.StartsWith('#')) return null;
-        bool literal = LibraryReaders.Supports(ext) || MediaReaders.Supports(ext) || SceneReaders.Supports(ext) || ext is ".lnk" or ".blend" or ".psd" or ".psb" or ".prproj";
+        bool literal = ExtendedCatalog.Literal(source) || ExtraReaders.Supports(ext) || LibraryReaders.Supports(ext) || MediaReaders.Supports(ext) || SceneReaders.Supports(ext) || ext is ".lnk" or ".blend" or ".psd" or ".psb" or ".prproj";
         if (s.StartsWith("file:", CI))
         {
             // Adobe XMP also stores foreign volume names as file://Macintosh%20HD/...
@@ -149,7 +158,7 @@ public static class Scanner
             foreach (var part in path[root.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries))
             {
                 here = Path.Combine(here, part);
-                if ((File.GetAttributes(here) & (FileAttributes.Offline | FileAttributes.ReparsePoint)) != 0) return null;
+                if ((File.GetAttributes(here) & (FileAttributes.ReparsePoint | FileAttributes.Offline | (FileAttributes)0x440000)) != 0) return null;
             }
             return true;
         }
@@ -161,6 +170,10 @@ public static class Scanner
         new DriveInfo(Path.GetPathRoot(path)!).DriveType is DriveType.Fixed or DriveType.Removable or DriveType.Ram;
 
     public static Report Run(string target, string root, CancellationToken token, IProgress<string>? progress = null, ScanCache? session = null)
+        => Run(target,root,token,progress,session,null);
+
+    internal static Report Run(string target,string root,CancellationToken token,IProgress<string>? progress,
+        ScanCache? session,IReadOnlyDictionary<string,string>? profiles)
     {
         token.ThrowIfCancellationRequested();
         target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(target));
@@ -171,31 +184,37 @@ public static class Scanner
         if (!Directory.Exists(root)) throw new IOException("No se encuentra la carpeta de búsqueda.");
         bool audit = folder && root.Equals(target, CI);
         if (folder && !audit && Inside(root, target)) throw new IOException("Selecciona la carpeta completa o una ubicación fuera de ella.");
-        var result = new Report { Target = target, Folder = folder, IsAudit = audit };
+        var result = new Report { Target = target, Folder = folder, IsAudit = audit, ScanRoot = root };
+        var unity = new UnityIndex();
         var pending = new Stack<string>();
         pending.Push(root);
         // Include outgoing links to model moving either a document or an entire tree.
         if (!Inside(target, root) && folder) pending.Push(target);
         var cache = new Dictionary<string, bool?>(StringComparer.OrdinalIgnoreCase);
         int count = 0;
-        void Inspect(string item)
+        void Inspect(FileSystemInfo info)
         {
+            string item = info.FullName;
             FormatCoverage? stats = null;
             try
             {
                 if (++count % 200 == 0) progress?.Report($"{count:N0} elementos revisados");
-                var attrs = File.GetAttributes(item);
-                if ((attrs & (FileAttributes.ReparsePoint | FileAttributes.Offline)) != 0)
+                var attrs = info.Attributes;
+                if ((attrs & (FileAttributes.ReparsePoint | FileAttributes.Offline | (FileAttributes)0x440000)) != 0)
                 {
                     result.Warnings.Add(new(item, "", "Enlace de sistema o archivo no disponible localmente."));
                     return;
                 }
                 if (attrs.HasFlag(FileAttributes.Directory)) { pending.Push(item); return; }
+                if (info is FileInfo file) result.TrackSize(file);
                 result.Candidates.Add(item);
-                string ext = item.EndsWith(".sla.gz", CI) ? ".sla.gz" : Path.GetExtension(item).ToLowerInvariant();
+                string ext = ExtendedCatalog.Extension(item);
+                string? family = ExtendedCatalog.Family(ext);
+                string? profile = family == null ? profiles?.GetValueOrDefault(ext) : null;
                 stats = result.Track(item, ext);
                 bool media = MediaReaders.Supports(ext), scene = SceneReaders.Supports(ext);
-                bool partial = media || scene || ext == ".pdf" || GeoReaders.Supports(ext) || StudioReaders.Supports(ext) || SourceReaders.Supports(ext) || WebAssets.Supports(ext) || StructuredReaders.Supports(ext)
+                if (profile != null) stats.Profile = ReaderProfiles.Options[profile];
+                bool partial = profile != null || family != null || ExtraReaders.Supports(ext) || media || scene || ext == ".pdf" || GeoReaders.Supports(ext) || StudioReaders.Supports(ext) || SourceReaders.Supports(ext) || WebAssets.Supports(ext) || StructuredReaders.Supports(ext)
                     || LibraryReaders.Supports(ext) || PublishingReaders.Supports(ext) || Readers.IsTemplate(ext)
                     || ext is ".blend" or ".psd" or ".psb" or ".prproj";
                 if (!partial && ext != ".lnk" && !Readers.Supports(ext))
@@ -208,10 +227,13 @@ public static class Scanner
                 }
                 IEnumerable<string> Parse() => ext switch
                 {
+                    _ when profile != null => ReaderProfiles.Parse(item,profile),
+                    _ when family != null => ExpandedReaders.Read(item,ext,family,token),
                     ".lnk" => new[] { Shortcut.Read(item) },
                     ".prproj" => Premiere.Read(item),
                     ".blend" => Blender.Read(item, token),
                     ".psd" or ".psb" => Photoshop.Read(item),
+                    _ when ExtraReaders.Supports(ext) => ExtraReaders.Read(item),
                     _ when media => MediaReaders.Read(item),
                     _ when scene => SceneReaders.Read(item),
                     _ when WebAssets.Supports(ext) => WebAssets.Read(item),
@@ -224,7 +246,12 @@ public static class Scanner
                     _ when StructuredReaders.Supports(ext) => StructuredReaders.Read(item),
                     _ => Readers.Read(item)
                 };
-                var refs = session == null ? Parse() : session.Read(item, Parse, result, token);
+                var refs = session == null ? Parse() : session.Read(item, Parse, result, token,profile);
+                if (family == "unity")
+                {
+                    unity.Add(item,root,refs,token);
+                    refs = Array.Empty<string>();
+                }
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var forms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 string? project = null;
@@ -270,13 +297,13 @@ public static class Scanner
             catch (Exception ex) when (ex is not OperationCanceledException)
             { if (stats != null) stats.Failed++; result.Warnings.Add(new(item, "", ex is EndOfStreamException ? "El archivo está incompleto o truncado." : ex.Message)); }
         }
-        if (!folder && !Inside(target, root)) Inspect(target);
+        if (!folder && !Inside(target, root)) Inspect(new FileInfo(target));
         while (pending.TryPop(out var dir))
         {
             token.ThrowIfCancellationRequested();
             try
             {
-                foreach (var item in Directory.EnumerateFileSystemEntries(dir))
+                foreach (var item in new DirectoryInfo(dir).EnumerateFileSystemInfos())
                 {
                     token.ThrowIfCancellationRequested();
                     Inspect(item);
@@ -285,6 +312,7 @@ public static class Scanner
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             { result.Warnings.Add(new(dir, "", ex.Message)); }
         }
+        unity.Resolve(result,token);
         result.Finish(token);
         return result;
     }

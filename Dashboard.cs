@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,8 +33,18 @@ public partial class MainWindow
         label.SetResourceReference(ForegroundProperty, fgKey ?? "Muted");
     }
 
-    void Overview(Report r, TimeSpan elapsed)
+    void ViewHeading(Report r, int tab)
     {
+        if (tab is 8 or 9 or 10)
+        {
+            Status(false);
+            StatusIcon.Text = tab switch { 8 => "\uE7F1", 9 => "\uE8C8", _ => "\uE81C" };
+            Headline.Text = tab switch { 8 => "Espacio por tipo de archivo", 9 => "Duplicados verificados por contenido", _ => "Cambios desde el último análisis" };
+            Summary.Text = "Carpeta de búsqueda  ·  " + Scope.Text;
+            Summary.ToolTip = root;
+            return;
+        }
+        Summary.ToolTip = null;
         int links = r.Matches.Count;
         Status(links != 0 || r.Parsed == 0 || r.Warnings.Count > 0 || r.Unsupported > 0 || r.Partial > 0);
         Headline.Text = r.SourceCount switch
@@ -49,7 +60,21 @@ public partial class MainWindow
                 ? "Hay elementos sin comprobar o con lectura parcial. Revisa la cobertura antes de decidir."
                 : "Solo se han comprobado los enlaces reconocidos dentro del alcance seleccionado.";
 
+        if (r.IsAudit)
+        {
+            Headline.Text = $"Proyecto de {r.Contents.Count:N0} archivos";
+            Summary.Text = $"Enlaces rotos: {r.Broken.Count:N0}. Sin referencias internas: {r.Unlinked:N0}. No se ha buscado fuera de esta carpeta.";
+            Status(r.Broken.Count > 0 || r.Warnings.Count > 0 || r.Parsed == 0);
+        }
+    }
+
+    void Overview(Report r, TimeSpan elapsed)
+    {
+        int links = r.Matches.Count;
         // Progressive disclosure: only show non-zero count pills, highlight broken links & warnings semantically
+        Badge8.Text = Storage.Size(r.TotalBytes);
+        Badge9.Text = "";
+        Badge10.Text = r.Delta?.Files.Count.ToString("N0") ?? "";
         SetBadge(BadgeBox0, Badge0, links, "Soft", "Accent");
         SetBadge(BadgeBox1, Badge1, r.Broken.Count, "DangerBg", "Red");
         SetBadge(BadgeBox4, Badge4, r.Warnings.Count, "AmberBg", "Caution");
@@ -57,12 +82,6 @@ public partial class MainWindow
         SetBadge(BadgeBox7, Badge7, r.Contents.Count);
 
         Tab0.Visibility = Tab3.Visibility = r.IsAudit ? Visibility.Collapsed : Visibility.Visible;
-        if (r.IsAudit)
-        {
-            Headline.Text = $"Proyecto de {r.Contents.Count:N0} archivos";
-            Summary.Text = $"Enlaces rotos: {r.Broken.Count:N0}. Sin referencias internas: {r.Unlinked:N0}. No se ha buscado fuera de esta carpeta.";
-            Status(r.Broken.Count > 0 || r.Warnings.Count > 0 || r.Parsed == 0);
-        }
         SideData.Visibility = Visibility.Visible;
         Footnote.Text = "Los enlaces fuera del análisis pueden pasar inadvertidos.";
         Remember();
@@ -74,10 +93,9 @@ public partial class MainWindow
         PartBand.Width = new(r.Partial, GridUnitType.Star);
         SkipBand.Width = new(r.Unsupported, GridUnitType.Star);
         FailBand.Width = new(r.Failed, GridUnitType.Star);
-        Num0.Text = read.ToString("N0");
-        Num1.Text = r.Partial.ToString("N0");
-        Num2.Text = r.Unsupported.ToString("N0");
-        Num3.Text = r.Failed.ToString("N0");
+        CoverageCompact.Text = $"{read:N0} leídos · {r.Partial:N0} parc." +
+            (r.Failed > 0 ? $" · {r.Failed:N0} err." : "");
+        CoverageCompact.ToolTip = $"Leídos: {read:N0} · Parciales: {r.Partial:N0} · Sin lector: {r.Unsupported:N0} · Con error: {r.Failed:N0}";
         Timing.Text = $"{r.Parsed:N0} analizados  ·  {elapsed.TotalSeconds:N2} s" +
             (r.Reused > 0 ? $"  ·  {r.Reused:N0} en caché" : "");
     }
@@ -86,12 +104,90 @@ public partial class MainWindow
     void Guide(object sender, RoutedEventArgs e)
     {
         CommandOverlay.Visibility = Visibility.Collapsed;
+        TutorialOverlay.Visibility = Visibility.Collapsed;
         HelpOverlay.Visibility = Visibility.Visible;
         Animate(HelpOverlay);
     }
     void CloseHelp(object sender, RoutedEventArgs e) => HelpOverlay.Visibility = Visibility.Collapsed;
     void BackdropCloseHelp(object sender, MouseButtonEventArgs e) => HelpOverlay.Visibility = Visibility.Collapsed;
     void SwallowClick(object sender, MouseButtonEventArgs e) => e.Handled = true;
+
+    // Lightweight 3-Step First-Run Tutorial (Onboarding)
+    int tutorialStep;
+    static readonly (string Eyebrow, string Title, string Body, string Glyph, string Tip)[] TutorialSteps =
+    [
+        ("PASO 1 DE 3  ·  SOLO LECTURA", "Comprueba antes de borrar o mover",
+         "Arrastra cualquier archivo o carpeta a la ventana. CanIDelete analiza referencias en 626 formatos de forma 100% local y nunca modifica tus archivos.",
+         "\uE8A5", "Consejo: ajusta la carpeta de búsqueda arriba para incluir todo tu proyecto."),
+        ("PASO 2 DE 3  ·  EXPLORA Y SIMULA", "Mapa visual, simulación y duplicados",
+         "Recorre conexiones en el Mapa, ensaya eliminar o renombrar en Simular, revisa Espacio y Duplicados, o crea un ZIP con todas las dependencias.",
+         "\uE8CE", "Consejo: pulsa Ctrl+K en cualquier momento para saltar rápido a cualquier vista o acción."),
+        ("PASO 3 DE 3  ·  PRUEBA SIN RIESGO", "Empieza en 10 segundos con el ejemplo",
+         "¿Quieres ver cómo funciona sin usar tus archivos? Abre el proyecto de ejemplo con 6 enlaces, 1 enlace roto y 2 grupos de copias duplicadas.",
+         "\uE768", "Puedes volver a abrir este tutorial desde Ayuda (F1) o con Ctrl+K.")
+    ];
+
+    void MaybeShowOnboarding()
+    {
+        if (!rememberTheme || target.Length > 0) return;
+        try { if (File.Exists(OnboardingFile)) return; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        OpenTutorial(this, new RoutedEventArgs());
+    }
+
+    void MarkOnboardingSeen()
+    {
+        if (!rememberTheme) return;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(OnboardingFile)!);
+            File.WriteAllText(OnboardingFile, "0.8.0");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    internal void OpenTutorial(object sender, RoutedEventArgs e)
+    {
+        HelpOverlay.Visibility = Visibility.Collapsed;
+        CommandOverlay.Visibility = Visibility.Collapsed;
+        tutorialStep = 0;
+        RenderTutorialStep();
+        TutorialOverlay.Visibility = Visibility.Visible;
+        Animate(TutorialOverlay);
+    }
+
+    void RenderTutorialStep()
+    {
+        var step = TutorialSteps[tutorialStep];
+        TutEyebrow.Text = step.Eyebrow;
+        TutTitle.Text = step.Title;
+        TutBody.Text = step.Body;
+        TutGlyph.Text = step.Glyph;
+        TutTip.Text = step.Tip;
+
+        Border[] dots = [TutDot0, TutDot1, TutDot2];
+        for (int i = 0; i < dots.Length; i++)
+        {
+            dots[i].Width = i == tutorialStep ? 22 : 7;
+            dots[i].SetResourceReference(Border.BackgroundProperty, i == tutorialStep ? "Accent" : "BorderStrong");
+        }
+
+        TutBack.Visibility = tutorialStep > 0 ? Visibility.Visible : Visibility.Collapsed;
+        bool last = tutorialStep == TutorialSteps.Length - 1;
+        TutNext.Visibility = last ? Visibility.Collapsed : Visibility.Visible;
+        TutDemo.Visibility = last ? Visibility.Visible : Visibility.Collapsed;
+        TutDone.Visibility = last ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void TutorialPrev(object sender, RoutedEventArgs e) { if (tutorialStep > 0) { tutorialStep--; RenderTutorialStep(); } }
+    void TutorialNext(object sender, RoutedEventArgs e) { if (tutorialStep < TutorialSteps.Length - 1) { tutorialStep++; RenderTutorialStep(); } }
+    void CloseTutorial(object sender, RoutedEventArgs e) { TutorialOverlay.Visibility = Visibility.Collapsed; MarkOnboardingSeen(); }
+    void BackdropCloseTutorial(object sender, MouseButtonEventArgs e) { TutorialOverlay.Visibility = Visibility.Collapsed; MarkOnboardingSeen(); }
+    void TutorialTryDemo(object sender, RoutedEventArgs e)
+    {
+        TutorialOverlay.Visibility = Visibility.Collapsed;
+        MarkOnboardingSeen();
+        Example(sender, e);
+    }
 
     // Raycast / Linear Style Command Palette (Ctrl+K)
     void OpenCommandPalette(object sender, RoutedEventArgs e)
@@ -116,10 +212,12 @@ public partial class MainWindow
             new("\uE8A5", "Elegir archivo…", "Selecciona un archivo para analizar sus dependencias", "Ctrl O", () => PickFile(this, new RoutedEventArgs())),
             new("\uE8B7", "Elegir carpeta…", "Selecciona una carpeta como objetivo", "", () => PickFolder(this, new RoutedEventArgs())),
             new("\uE838", "Revisar proyecto completo…", "Audita enlaces rotos y archivos sin referencias internas", "Ctrl ⇧ O", () => Audit(this, new RoutedEventArgs())),
+            new("\uE8C8", "Buscar duplicados en otra carpeta…", "Verifica copias locales por contenido", "", () => PickDuplicates(this, new RoutedEventArgs())),
             new("\uE768", "Explorar proyecto de ejemplo", "Carga una demostración interactiva con grafo y enlaces", "", () => Example(this, new RoutedEventArgs())),
             new(dark ? "\uE706" : "\uE708", dark ? "Cambiar a tema claro" : "Cambiar a tema oscuro", "Alterna la paleta Precision Fluent", "", () => ToggleTheme(this, new RoutedEventArgs())),
             new("\uE8F1", "Ver formatos compatibles", "Consulta extensiones y lectores disponibles", "", () => Catalog(this, new RoutedEventArgs())),
-            new("\uE897", "Mostrar guía rápida y atajos", "Abre la referencia de uso y teclas rápidas", "F1", () => Guide(this, new RoutedEventArgs()))
+            new("\uE897", "Mostrar guía rápida y atajos", "Abre la referencia de uso y teclas rápidas", "F1", () => Guide(this, new RoutedEventArgs())),
+            new("\uE82D", "Ver tutorial de inicio (3 pasos)", "Recorrido rápido de cómo usar CanIDelete", "", () => OpenTutorial(this, new RoutedEventArgs()))
         };
 
         if (target.Length > 0)
@@ -131,6 +229,13 @@ public partial class MainWindow
 
         if (report != null)
         {
+            list.Add(new("\uE7F1", "Ir a Espacio", "Archivos grandes y sin referencias por tipo", "", () => { CloseRepair(); Render(8); }));
+            list.Add(new("\uE8C8", "Ir a Duplicados", "Compara el contenido y revisa los usos", "", () => { CloseRepair(); Render(9); }));
+            list.Add(new("\uE81C", "Ir a Cambios", "Compara los dos últimos análisis con F5", "", () => { CloseRepair(); Render(10); }));
+            if (report.Inventory.ContainsKey(target))
+                list.Add(new("\uE8B7", "Crear ZIP del archivo analizado…", "Incluye dependencias locales de " + System.IO.Path.GetFileName(target), PackTarget ? "Ctrl ⇧ Z" : "", () => PreparePack([target])));
+            if (PackButton.IsVisible && PackButton.IsEnabled && !PackTarget)
+                list.Add(new("\uE8B7", "Crear ZIP de la selección…", "Revisa e incluye recursos locales", "Ctrl ⇧ Z", () => Pack(this, new RoutedEventArgs())));
             if (!report.IsAudit)
             {
                 list.Add(new("\uE71B", "Ir a Referencias", $"{report.Matches.Count:N0} enlaces entrantes detectados", "Ctrl 1", () => { CloseRepair(); Render(0); }));
@@ -207,13 +312,32 @@ public partial class MainWindow
 
         if (key == Key.Escape)
         {
-            if (CommandOverlay.IsVisible) CloseCommandPalette();
+            if (TutorialOverlay.IsVisible) CloseTutorial(this, e);
+            else if (CommandOverlay.IsVisible) CloseCommandPalette();
             else if (HelpOverlay.IsVisible) HelpOverlay.Visibility = Visibility.Collapsed;
             else if (current != null) Start(Scan, e);
+            else if (packJob != null) packJob.Cancel();
+            else if (duplicateJob != null) duplicateJob.Cancel();
             else if (RepairPanel.IsVisible) LeaveRepair(this, e);
             else if (FilterBox.IsVisible && Search.Text.Length > 0) Search.Clear();
             else return;
             e.Handled = true;
+            return;
+        }
+
+        if (TutorialOverlay.IsVisible)
+        {
+            if (key is Key.Right or Key.Enter)
+            {
+                if (tutorialStep < TutorialSteps.Length - 1) TutorialNext(this, e);
+                else CloseTutorial(this, e);
+                e.Handled = true;
+            }
+            else if (key == Key.Left && tutorialStep > 0)
+            {
+                TutorialPrev(this, e);
+                e.Handled = true;
+            }
             return;
         }
 
@@ -233,12 +357,13 @@ public partial class MainWindow
         else if (mods == ModifierKeys.Control && key == Key.O) PickFile(this, e);
         else if (key == Key.F5 && Scan.IsEnabled && !e.IsRepeat) Start(Scan, e);
         else if (report == null) return;
+        else if (mods == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.Z && PackButton.IsVisible && PackButton.IsEnabled) Pack(this, e);
         else if (mods == ModifierKeys.Control && key == Key.I && ViewDetail.IsVisible) ToggleDetail(this, e);
         else if (mods == ModifierKeys.Control && key == Key.F && FilterBox.IsVisible)
         { Search.Focus(); Search.SelectAll(); }
         else if (mods == ModifierKeys.Alt && currentTab == 2 && key == Key.Left) GoBack(this, e);
         else if (mods == ModifierKeys.Alt && currentTab == 2 && key == Key.Right) GoForward(this, e);
-        else if (mods == ModifierKeys.Control && key is >= Key.D1 and <= Key.D8)
+        else if (mods == ModifierKeys.Control && key is >= Key.D1 and <= Key.D9)
         {
             var button = Actions.Children.OfType<Button>().Where(b => b.IsVisible).ElementAtOrDefault(key - Key.D1);
             if (button != null) TabClick(button, e);

@@ -1,5 +1,22 @@
 # Cambios
 
+## 0.8.0
+
+- Catálogo ampliado de 206 a 626 extensiones en 69 grupos, además de 10 nombres de archivo especiales.
+- Asociación local de extensiones propias con 19 lectores de texto y búsqueda por nombre de archivo.
+- Lectura parcial de Office clásico, FBX binario y de texto, Unity con metadatos, documentación, proyectos de desarrollo y recursos multimedia.
+- Lectura y reconexión de imágenes adaptables y enlaces CSS dentro de HTML.
+- Pruebas por extensión y muestras opcionales de Apache POI y Assimp. Se mantienen 16 extensiones compatibles con la corrección en copia.
+
+## 0.7.0
+
+- Comparación de duplicados por contenido, con referencias de cada copia y cálculo de bytes por revisar.
+- Vista de espacio con filtros de categoría y uso, miniaturas y selección múltiple.
+- Comparación de dos análisis consecutivos con F5, incluidos enlaces rotos nuevos o que han dejado de detectarse.
+- Creación de ZIP local con vista previa, dependencias transitivas, exclusiones, cancelación y protección contra sobrescrituras.
+- 206 extensiones de lectura en 38 grupos. Reconexión en copia ampliada de 4 a 16 extensiones.
+- Informes HTML y JSON ampliados, ejemplo interactivo con duplicados y opción `--demo`.
+
 ## 0.6.0
 
 - Nueva navegación lateral, tabla ordenable, inspección de rutas y vista de la línea del enlace en formatos de texto compatibles.

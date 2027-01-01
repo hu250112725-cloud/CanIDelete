@@ -16,6 +16,10 @@ internal static class WebAssets
         if (file.Length > 8 * 1024 * 1024) throw new InvalidDataException("Archivo web superior a 8 MiB.");
         using var reader = new StreamReader(file, new UTF8Encoding(false, true), true);
         string text = reader.ReadToEnd();
+        if (path.EndsWith(".tsx",StringComparison.OrdinalIgnoreCase) &&
+            (text.TrimStart().StartsWith("<tileset",StringComparison.Ordinal) ||
+             text.TrimStart().StartsWith("<?xml",StringComparison.Ordinal) && text.Contains("<tileset",StringComparison.Ordinal)))
+            return ExpandedReaders.Xml(text,".tsx");
         return path.EndsWith(".webmanifest", StringComparison.OrdinalIgnoreCase) ? Manifest(text) : Imports(text);
     }
 

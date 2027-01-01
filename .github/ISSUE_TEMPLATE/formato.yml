@@ -1,0 +1,24 @@
+name: Proponer una extensión o un tipo de enlace
+description: Describe qué recurso externo debería reconocer CanIDelete.
+title: "[Formato] "
+body:
+  - type: markdown
+    attributes:
+      value: Usa nombres ficticios. No adjuntes archivos de trabajo ni informes con rutas privadas.
+  - type: input
+    attributes:
+      label: Extensión y programa que crea el archivo
+      placeholder: ".ejemplo, Editor 4.2 para Windows"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Qué necesita el proyecto
+      description: ¿Qué archivo perdería su vínculo al moverlo o borrarlo?
+      placeholder: "portada.ejemplo usa una imagen en arte/logo.png"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Cómo reproducirlo con datos de ejemplo
+      description: Incluye pasos o un enlace público a la especificación del formato si la conoces.

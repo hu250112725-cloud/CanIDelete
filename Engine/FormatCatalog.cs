@@ -12,14 +12,14 @@ public sealed record FormatGroup(string Name, string Extensions, string Scope)
 
 public static class FormatCatalog
 {
-    public static IReadOnlyList<FormatGroup> Groups { get; } = new FormatGroup[]
+    internal static IReadOnlyList<FormatGroup> BaseGroups { get; } = new FormatGroup[]
     {
         new("Documentos de Office y Visio", ".docx .docm .dotx .dotm .xlsx .xlsm .xltx .xltm .xlsb .pptx .pptm .potx .potm .ppsx .ppsm .vsdx .vsdm",
             "Relaciones externas en archivos .rels. Quedan fuera las macros y fórmulas sin relación externa."),
         new("OpenDocument", ".odt .ods .odp .odg .ott .ots .otp .otg",
             "Rutas externas explícitas en content.xml y styles.xml. Se omiten los recursos incrustados."),
         new("Web y Markdown", ".html .htm .md .markdown .css .svg",
-            "Enlaces habituales, fuentes de imagen, objetos, carteles, url() e importaciones CSS según el formato."),
+            "Referencias HTML, srcset, estilos en línea, imágenes Markdown, enlaces SVG y URL e importaciones CSS."),
         new("Plantillas web", ".xhtml .vue .svelte .php .astro .aspx .jsp .cshtml .razor",
             "Atributos HTML estáticos. No se evalúan expresiones del servidor ni enlaces construidos en ejecución."),
         new("Markdown extendido", ".mdx .mdown .qmd .rmd",
@@ -27,7 +27,7 @@ public static class FormatCatalog
         new("Preprocesadores de estilos", ".scss .sass .less",
             "Rutas literales con extensión en url() y @import. No se resuelven variables."),
         new("JavaScript y TypeScript", ".js .jsx .ts .tsx .mjs .cjs",
-            "Importaciones y require con ruta relativa y extensión, y new URL con import.meta.url. Sin resolución de paquetes."),
+            "Rutas relativas, require y new URL con import.meta.url. También se reconoce TSX de Tiled en XML."),
         new("Manifiestos web", ".webmanifest",
             "Iconos, capturas y accesos directos."),
         new("Texto y tablas", ".txt .csv .tsv",
@@ -66,7 +66,17 @@ public static class FormatCatalog
             "Medios de After Effects XML, Final Cut, OpenTimelineIO y las directivas SOURCE FILE de listas EDL."),
         new("Escenas de producción", ".ma .usda",
             "Referencias y texturas de Maya ASCII y rutas externas delimitadas por @ en USD ASCII."),
-        new("C, C++ y CUDA", ".c .cc .cpp .cxx .h .hpp .hxx .inl .ino .cu .cuh",
+        new("Go, Rust y Zig", ".go .rs .zig",
+            "go:embed con un archivo, include!, include_bytes!, include_str!, atributo path y @embedFile o @import locales."),
+        new("Java y Kotlin", ".java .kt .kts",
+            "File, FileInputStream, FileReader, Paths.get y Path.of con argumento literal. La base puede variar en ejecución."),
+        new("C#, F# y Visual Basic", ".cs .csx .fs .fsx .vb .vbs",
+            "Lecturas de archivos, #load y OpenTextFile según lenguaje. Se toma la carpeta del código como base."),
+        new("PowerShell", ".ps1 .psm1 .psd1",
+            "Inclusiones por punto y Get-Content con ruta absoluta o $PSScriptRoot. No se ejecuta ningún script."),
+        new("Dart", ".dart",
+            "Directivas import, export y part con ruta local. Sin paquetes ni bibliotecas del sistema."),
+        new("C, C++ y CUDA", ".c .cc .cpp .cxx .h .hh .hpp .hxx .inl .ino .cu .cuh",
             "Cabeceras locales indicadas entre comillas en #include, sin resolver directorios del compilador."),
         new("Sombreadores", ".glsl .hlsl .hlsli .vert .frag .shader",
             "Directivas #include con ruta local entre comillas."),
@@ -81,6 +91,10 @@ public static class FormatCatalog
         new("Enlaces de escritorio", ".desktop .webloc",
             "URLs locales de archivos de escritorio y marcadores XML de macOS. No se ejecutan comandos."),
     };
-    public static IReadOnlyList<string> Extensions { get; } = Groups.SelectMany(g => g.Extensions.Split(' ')).ToArray();
-    public static string Category(string extension) => Groups.FirstOrDefault(g => g.Extensions.Split(' ').Contains(extension))?.Name ?? "Sin lector";
+    public static IReadOnlyList<FormatGroup> Groups { get; } = BaseGroups.Concat(ExtendedCatalog.Groups).ToArray();
+    private static readonly Dictionary<string,string> Categories = Groups
+        .SelectMany(g => g.Extensions.Split(' ').Select(ext => (ext, g.Name)))
+        .ToDictionary(x => x.ext,x => x.Name,StringComparer.OrdinalIgnoreCase);
+    public static IReadOnlyList<string> Extensions { get; } = Categories.Keys.ToArray();
+    public static string Category(string extension) => Categories.GetValueOrDefault(extension,"Sin lector");
 }

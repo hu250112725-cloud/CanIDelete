@@ -21,7 +21,7 @@ public sealed class ScanCache
     private static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int infoClass,
         out BasicInfo data, uint size);
 
-    private readonly record struct Stamp(long Length, long Created, long Written, long Changed);
+    private readonly record struct Stamp(long Length, long Created, long Written, long Changed, string? Profile);
     private sealed record Cached(Stamp Stamp, string[] Links, int Cost);
     private readonly Dictionary<string, Cached> entries = new(StringComparer.Ordinal);
     const int MaxCharacters = 4_000_000, MaxFiles = 16000;
@@ -33,7 +33,7 @@ public sealed class ScanCache
         size = 0;
     }
 
-    internal IEnumerable<string> Read(string path, Func<IEnumerable<string>> parse, Report report, CancellationToken token)
+    internal IEnumerable<string> Read(string path, Func<IEnumerable<string>> parse, Report report, CancellationToken token,string? profile = null)
     {
         using var file = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (!GetFileInformationByHandleEx(file, 0, out var info, (uint)Marshal.SizeOf<BasicInfo>()) || info.Changed == 0)
@@ -41,7 +41,7 @@ public sealed class ScanCache
             foreach (var link in parse()) yield return link;
             yield break;
         }
-        var stamp = new Stamp(RandomAccess.GetLength(file), info.Created, info.Written, info.Changed);
+        var stamp = new Stamp(RandomAccess.GetLength(file), info.Created, info.Written, info.Changed,profile);
         if (entries.TryGetValue(path, out var old))
         {
             if (old.Stamp == stamp)
